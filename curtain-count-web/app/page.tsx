@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const router = useRouter();
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -43,14 +45,20 @@ export default function Home() {
       }
 
       const data = await response.json();
-      setMessage({
-        type: 'success',
-        text: data.message || 'File uploaded successfully!',
-      });
       
-      // Reset form and file name
-      // (e.currentTarget as HTMLFormElement).reset();
-      setSelectedFile(null);
+      // Navigate to dashboard if upload_id is present
+      if (data.upload_id) {
+        // Store upload_id in sessionStorage
+        sessionStorage.setItem('upload_id', data.upload_id);
+        router.push('/dashboard');
+      } else {
+        setMessage({
+          type: 'success',
+          text: data.message || 'File uploaded successfully!',
+        });
+        // Reset form and file name
+        setSelectedFile(null);
+      }
     } catch (error) {
       console.error('Upload error:', error);
       setMessage({

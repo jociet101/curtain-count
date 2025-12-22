@@ -29,44 +29,84 @@ async def upload_csv(file: UploadFile = File(...)):
 
     table_name = f"data_{upload_id}"
 
-    # INSERT_YOUR_CODE
     print(f"[UPLOAD] Received file: {file.filename}")
     print(f"[UPLOAD] Saved uploaded CSV to: {csv_path}")
     print(f"[UPLOAD] Will ingest to DuckDB table: {table_name}")
-
     
     # Ingest CSV into DuckDB
-    # conn.execute(f"""
-    #     CREATE TABLE {table_name} AS
-    #     SELECT *
-    #     FROM read_csv_auto('{csv_path}')
-    # """)
+    conn.execute(f"""
+        CREATE TABLE {table_name} AS
+        SELECT *
+        FROM read_csv_auto('{csv_path}')
+    """)
 
-    # # ⬇️ YOUR SCHEMA + CLEANING LOGIC GOES HERE ⬇️
-    # # e.g. conn.execute(f"ALTER TABLE {table_name} ALTER price_paid TYPE DOUBLE")
+    # ⬇️ YOUR SCHEMA + CLEANING LOGIC GOES HERE ⬇️
+    # 
+    # DuckDB's read_csv_auto will automatically detect types, but you may want to:
+    # 1. Create a cleaned view with proper types and column names
+    # 2. Handle data cleaning/transformation
+    # 3. Add indexes for better query performance
+    #
+    # Example: Create a cleaned view with proper types and snake_case column names
+    conn.execute(f"""
+        CREATE OR REPLACE VIEW {table_name}_clean AS
+        SELECT 
+            "Show" as show_name,
+            CAST("Date" AS DATE) as show_date,
+            "People" as people,
+            CAST("Length" AS INTEGER) as length_minutes,
+            "Show Type" as show_type,
+            "Theatre" as theatre,
+            "Seat Section" as seat_section,
+            "Seat Number" as seat_number,
+            CAST("Price Paid" AS DOUBLE) as price_paid,
+            "Purchase Method" as purchase_method,
+            CAST("Revival" AS BOOLEAN) as is_revival,
+            "Type" as type,
+            "City" as city
+        FROM {table_name}
+    """)
+    #
+    # Example: Add indexes for common queries
+    # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_date ON {table_name} (\"Date\")")
+    # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_theatre ON {table_name} (\"Theatre\")")
 
-    # return {
-    #     "upload_id": upload_id,
-    #     "table": table_name,
-    #     "rows": conn.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()[0]
-    # }
+    row_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}_clean").fetchone()[0]
 
-    return {"message": "CSV uploaded successfully"}
+    result = {
+        "message": "CSV uploaded successfully",
+        "upload_id": upload_id,
+        "table": table_name,
+        "rows": row_count
+    }
+    
+    return result
 
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
-    table = f"shows_{upload_id}"
+    table = f"data_{upload_id}"
+    # If you created a cleaned view, use: table = f"data_{upload_id}_clean"
 
-    result = conn.execute(f"""
-        SELECT
-            COUNT(*) AS total_shows,
-            SUM(price_paid) AS total_spent,
-            AVG(price_paid) AS avg_price
-        FROM {table}
-    """).fetchone()
+    try:
+        # Note: Column names with spaces need to be quoted in DuckDB
+        result = conn.execute(f"""
+            SELECT
+                COUNT(*) AS total_shows,
+                SUM("Price Paid") AS total_spent,
+                AVG("Price Paid") AS avg_price
+            FROM {table}
+            WHERE "Price Paid" IS NOT NULL
+        """).fetchone()
 
-    return {
-        "total_shows": result[0],
-        "total_spent": result[1],
-        "avg_price": result[2],
-    }
+        return {
+            "total_shows": result[0] if result[0] else 0,
+            "total_spent": float(result[1]) if result[1] else 0.0,
+            "avg_price": float(result[2]) if result[2] else 0.0,
+        }
+    except Exception as e:
+        return {
+            "total_shows": 0,
+            "total_spent": 0.0,
+            "avg_price": 0.0,
+            "error": str(e)
+        }
