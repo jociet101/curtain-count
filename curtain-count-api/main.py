@@ -139,11 +139,39 @@ async def upload_csv(file: UploadFile = File(...)):
     result = {
         "message": "CSV uploaded successfully",
         "upload_id": upload_id,
-        "table": upload_id,
         "rows": row_count
     }
     
     return result
+
+@app.get("/stats/{upload_id}")
+def stats(upload_id: str):
+    try:
+        # Note: Column names with spaces need to be quoted in DuckDB
+        basic_stats = conn.execute(f"""
+                SELECT
+                    COUNT(*) as total_shows,
+                    SUM(price_paid) as total_spent,
+                    AVG(price_paid) as avg_price
+                FROM {upload_id}
+            """).fetchall()[0]
+
+        print(f"[UPLOAD] Everything: {basic_stats}")
+
+        return {
+            "total_shows": basic_stats[0] if basic_stats[0] else 0,
+            "total_spent": float(basic_stats[1]) if basic_stats[1] else 0.0,
+            "avg_price": float(basic_stats[2]) if basic_stats[2] else 0.0,
+        }
+    except Exception as e:
+        print(f"[STATS] Error: {e}")
+
+        return {
+            "total_shows": 0,
+            "total_spent": 0.0,
+            "avg_price": 0.0,
+            "error": str(e)
+        }
 
 @app.get("/total_shows/{upload_id}")
 def total_shows(upload_id: str):
@@ -196,32 +224,3 @@ def avg_price(upload_id: str):
         print(f"[AVG_PRICE] Error: {e}")
 
         return 0
-
-@app.get("/stats/{upload_id}")
-def stats(upload_id: str):
-    try:
-        # Note: Column names with spaces need to be quoted in DuckDB
-        basic_stats = conn.execute(f"""
-                SELECT
-                    COUNT(*) as total_shows,
-                    SUM(price_paid) as total_spent,
-                    AVG(price_paid) as avg_price
-                FROM {upload_id}
-            """).fetchall()[0]
-
-        print(f"[UPLOAD] Everything: {basic_stats}")
-
-        return {
-            "total_shows": basic_stats[0] if basic_stats[0] else 0,
-            "total_spent": float(basic_stats[1]) if basic_stats[1] else 0.0,
-            "avg_price": float(basic_stats[2]) if basic_stats[2] else 0.0,
-        }
-    except Exception as e:
-        print(f"[STATS] Error: {e}")
-
-        return {
-            "total_shows": 0,
-            "total_spent": 0.0,
-            "avg_price": 0.0,
-            "error": str(e)
-        }

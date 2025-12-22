@@ -80,12 +80,13 @@ export default function Home() {
             Curtain Wrapped
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Download the template, fill in your shows, and upload your completed file and let us do the rest.
+            fill in your shows, upload the file, and let us do the rest. <br />
+            the more information you provide, the more numbers we can crunch for you!
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a
-              href="/curtain_wrapped_template.csv"
-              download="curtain_wrapped_template.csv"
+            {/* <a
+              href="CurtainWrappedTemplate.csv"
+              download="CurtainWrappedTemplate.csv"
               className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600"
             >
               <svg
@@ -102,8 +103,8 @@ export default function Home() {
                 />
               </svg>
               Download Template
-            </a>
-            <span className="text-gray-400 dark:text-gray-500">or</span>
+            </a> */}
+            {/* <span className="text-gray-400 dark:text-gray-500">or</span> */}
             <a
               href="https://docs.google.com/spreadsheets/d/1-gydt8uFGY-y5Z9DI-itihLSmbDyoQyaq-2ROBjhv3U/edit?usp=sharing"
               target="_blank"
@@ -131,9 +132,9 @@ export default function Home() {
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700">
           <form onSubmit={handleUpload} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {/* <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Select CSV File
-              </label>
+              </label> */}
               {/* Hidden file input */}
               <input
                 ref={fileInputRef}
