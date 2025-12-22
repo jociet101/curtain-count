@@ -152,16 +152,20 @@ def stats(upload_id: str):
                 SELECT
                     COUNT(*) as total_shows,
                     SUM(price_paid) as total_spent,
-                    AVG(price_paid) as avg_price
+                    AVG(price_paid) as avg_price,
+                    COUNT(DISTINCT show_name) as unique_shows,
+                    COUNT(DISTINCT theatre) as unique_theatres,
+                    SUM(length_minutes) as total_minutes
                 FROM {upload_id}
             """).fetchall()[0]
-
-        print(f"[UPLOAD] Everything: {basic_stats}")
 
         return {
             "total_shows": basic_stats[0] if basic_stats[0] else 0,
             "total_spent": float(basic_stats[1]) if basic_stats[1] else 0.0,
             "avg_price": float(basic_stats[2]) if basic_stats[2] else 0.0,
+            "unique_shows": basic_stats[3] if basic_stats[3] else 0,
+            "unique_theatres": basic_stats[4] if basic_stats[4] else 0,
+            "total_minutes": int(basic_stats[5]) if basic_stats[5] else 0,
         }
     except Exception as e:
         print(f"[STATS] Error: {e}")
@@ -170,6 +174,9 @@ def stats(upload_id: str):
             "total_shows": 0,
             "total_spent": 0.0,
             "avg_price": 0.0,
+            "unique_shows": 0,
+            "unique_theatres": 0,
+            "total_minutes": 0,
             "error": str(e)
         }
 

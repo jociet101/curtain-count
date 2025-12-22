@@ -7,6 +7,9 @@ interface Stats {
   total_shows: number;
   total_spent: number;
   avg_price: number;
+  unique_shows: number;
+  unique_theatres: number;
+  total_minutes: number;
 }
 
 export default function Dashboard() {
@@ -25,6 +28,18 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+  const formatMinutes = (minutes: number): string => {
+    if (minutes < 60) {
+      return `${minutes} min`;
+    }
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (mins === 0) {
+      return `${hours} hr`;
+    }
+    return `${hours} hr ${mins} min`;
+  };
 
   useEffect(() => {
     // Get upload_id from sessionStorage
@@ -198,7 +213,7 @@ export default function Dashboard() {
         )}
 
         {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
@@ -223,6 +238,54 @@ export default function Dashboard() {
               </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 {stats.total_shows?.toLocaleString() || 0}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  number of unique shows
+                </h3>
+                <svg
+                  className="h-8 w-8 text-orange-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {stats.unique_shows?.toLocaleString() || 0}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  unique theatres visited
+                </h3>
+                <svg
+                  className="h-8 w-8 text-indigo-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                  />
+                </svg>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {stats.unique_theatres?.toLocaleString() || 0}
               </p>
             </div>
 
@@ -256,7 +319,7 @@ export default function Dashboard() {
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
-                  Average Price
+                  average price per show
                 </h3>
                 <svg
                   className="h-8 w-8 text-purple-500"
@@ -277,6 +340,30 @@ export default function Dashboard() {
               </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 ${stats.avg_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  total time your butt was in a seat
+                </h3>
+                <svg
+                  className="h-8 w-8 text-pink-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {stats.total_minutes ? formatMinutes(stats.total_minutes) : '0'}
               </p>
             </div>
           </div>
