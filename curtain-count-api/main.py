@@ -73,6 +73,9 @@ async def upload_csv(file: UploadFile = File(...)):
 
     row_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}_clean").fetchone()[0]
 
+    print(f"[UPLOAD] Cleaned view created: {table_name}_clean")
+    print(f"[UPLOAD] Row count: {row_count}")
+
     result = {
         "message": "CSV uploaded successfully",
         "upload_id": upload_id,
@@ -84,8 +87,10 @@ async def upload_csv(file: UploadFile = File(...)):
 
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
-    table = f"data_{upload_id}"
+    table = f"data_{upload_id}_clean"
     # If you created a cleaned view, use: table = f"data_{upload_id}_clean"
+
+    print(f"[STATS] Table name: {table}")
 
     try:
         # Note: Column names with spaces need to be quoted in DuckDB
