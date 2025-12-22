@@ -3,6 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
 from pathlib import Path
 from db import conn
+import csv
+import io
+from datetime import datetime
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
@@ -18,6 +21,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# class ShowEntry(BaseModel):
+#     show_name: str
+#     show_date: date
+#     people: [str]
+#     length_minutes: int
+#     show_type: str
+#     theatre: str
+#     seat_section: str
+#     seat_number: str
+#     price_paid: float
+#     purchase_method: str
+#     is_revival: bool
+#     classification: str
+#     city: str
+
 @app.post("/upload")
 async def upload_csv(file: UploadFile = File(...)):
     upload_id = uuid4().hex
@@ -25,12 +43,47 @@ async def upload_csv(file: UploadFile = File(...)):
 
     # Save CSV to disk
     with csv_path.open("wb") as f:
-        f.write(await file.read())
+        # Read the file content and replace any date values to YYYY-MM-DD format in a temporary file before saving.
+        file_content = await file.read()
+        # Attempt to decode. If fails, fallback to latin-1
+        try:
+            decoded = file_content.decode("utf-8")
+        except UnicodeDecodeError:
+            decoded = file_content.decode("latin-1")
+        input_io = io.StringIO(decoded)
+        output_io = io.StringIO()
+
+        reader = csv.DictReader(input_io)
+        fieldnames = reader.fieldnames
+
+        if fieldnames and "Date" in fieldnames:
+            writer = csv.DictWriter(output_io, fieldnames=fieldnames)
+            writer.writeheader()
+            for row in reader:
+                # date parsing logic
+                date_str = row.get("Date", "")
+                try:
+                    if date_str:
+                        # Handle format: "December 10, 2025"
+                        from datetime import datetime
+                        dt = datetime.strptime(date_str.strip(), "%B %d, %Y")
+                        row["Date"] = dt.strftime("%Y-%m-%d")
+                except Exception:
+                    row["Date"] = None
+                print(f"[UPLOAD] Date: {row["Date"]}")
+                writer.writerow(row)
+            processed_bytes = output_io.getvalue().encode('utf-8')
+        else:
+            # No Date column, just write raw content
+            processed_bytes = file_content
+
+        f.write(processed_bytes)
 
     table_name = f"data_{upload_id}"
 
     print(f"[UPLOAD] Received file: {file.filename}")
     print(f"[UPLOAD] Saved uploaded CSV to: {csv_path}")
+
     print(f"[UPLOAD] Will ingest to DuckDB table: {table_name}")
     
     # Ingest CSV into DuckDB
@@ -40,8 +93,6 @@ async def upload_csv(file: UploadFile = File(...)):
         FROM read_csv_auto('{csv_path}')
     """)
 
-    # ⬇️ YOUR SCHEMA + CLEANING LOGIC GOES HERE ⬇️
-    # 
     # DuckDB's read_csv_auto will automatically detect types, but you may want to:
     # 1. Create a cleaned view with proper types and column names
     # 2. Handle data cleaning/transformation
@@ -71,9 +122,18 @@ async def upload_csv(file: UploadFile = File(...)):
     # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_date ON {table_name} (\"Date\")")
     # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_theatre ON {table_name} (\"Theatre\")")
 
-    row_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}_clean").fetchone()[0]
-
     print(f"[UPLOAD] Cleaned view created: {table_name}_clean")
+
+    if False:
+        everything = conn.execute(f"""
+                SELECT
+                    *
+                FROM {table_name}_clean
+            """).fetchall()
+
+        print(f"[UPLOAD] Everything: {everything}")
+
+    row_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}_clean").fetchone()[0]
     print(f"[UPLOAD] Row count: {row_count}")
 
     result = {
@@ -87,28 +147,31 @@ async def upload_csv(file: UploadFile = File(...)):
 
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
-    table = f"data_{upload_id}_clean"
+    table_name = f"data_{upload_id}_clean"
     # If you created a cleaned view, use: table = f"data_{upload_id}_clean"
 
-    print(f"[STATS] Table name: {table}")
+    print(f"[STATS] Table name: {table_name}")
 
     try:
         # Note: Column names with spaces need to be quoted in DuckDB
-        result = conn.execute(f"""
-            SELECT
-                COUNT(*) AS total_shows,
-                SUM("Price Paid") AS total_spent,
-                AVG("Price Paid") AS avg_price
-            FROM {table}
-            WHERE "Price Paid" IS NOT NULL
-        """).fetchone()
+        basic_stats = conn.execute(f"""
+                SELECT
+                    COUNT(*) as total_shows,
+                    SUM(price_paid) as total_spent,
+                    AVG(price_paid) as avg_price
+                FROM {table_name}
+            """).fetchall()[0]
+
+        print(f"[UPLOAD] Everything: {basic_stats}")
 
         return {
-            "total_shows": result[0] if result[0] else 0,
-            "total_spent": float(result[1]) if result[1] else 0.0,
-            "avg_price": float(result[2]) if result[2] else 0.0,
+            "total_shows": basic_stats[0] if basic_stats[0] else 0,
+            "total_spent": float(basic_stats[1]) if basic_stats[1] else 0.0,
+            "avg_price": float(basic_stats[2]) if basic_stats[2] else 0.0,
         }
     except Exception as e:
+        print(f"[STATS] Error: {e}")
+
         return {
             "total_shows": 0,
             "total_spent": 0.0,
