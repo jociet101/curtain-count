@@ -13,6 +13,14 @@ export default function Dashboard() {
   const router = useRouter();
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+
+  // ALL THE STATS
+  const [totalShows, setTotalShows] = useState<number | null>(null);
+  const [totalSpent, setTotalSpent] = useState<number | null>(null);
+  const [avgPrice, setAvgPrice] = useState<number | null>(null);
+
+  ///////////////////////
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,8 +59,70 @@ export default function Dashboard() {
         setLoading(false);
       }
     };
-
     fetchStats();
+
+    // TOTAL SHOWS
+    const fetchTotalShows = async () => {
+      try {
+        const response = await fetch(`${API_URL}/total_shows/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch total_shows: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('Total shows data:', data);
+        setTotalShows(data);
+      } catch (err) {
+        console.error('Error fetching total_shows:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load total_shows');
+      } finally {
+        setLoading(false);
+      }
+    };
+    // fetchTotalShows();
+
+    // TOTAL SPENT
+    const fetchTotalSpent = async () => {
+      try {
+        const response = await fetch(`${API_URL}/total_spent/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch total_spent: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('Total spent data:', data);
+        setTotalSpent(data);
+      } catch (err) {
+        console.error('Error fetching total_spent:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load total_spent');
+      } finally {
+        setLoading(false);
+      }
+    };
+    // fetchTotalSpent();
+
+    // AVG PRICE
+    const fetchAvgPrice = async () => {
+      try {
+        const response = await fetch(`${API_URL}/avg_price/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch avg_price: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('Avg price data:', data);
+        setAvgPrice(data);
+      } catch (err) {
+        console.error('Error fetching avg_price:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load avg_price');
+      } finally {
+        setLoading(false);
+      }
+    };
+    // fetchAvgPrice();
   }, [uploadId, API_URL]);
 
   const handleBackToUpload = () => {
@@ -69,7 +139,7 @@ export default function Dashboard() {
             Curtain Wrapped
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Your show statistics dashboard
+            all your show stats in one place.
           </p>
         </div>
 
@@ -131,8 +201,8 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                  Total Shows
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  number of visits to the theatre
                 </h3>
                 <svg
                   className="h-8 w-8 text-blue-500"
@@ -148,6 +218,9 @@ export default function Dashboard() {
                   />
                 </svg>
               </div>
+              {/* {totalShows && (<p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {totalShows?.toLocaleString() || 0}
+              </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 {stats.total_shows?.toLocaleString() || 0}
               </p>
@@ -155,8 +228,8 @@ export default function Dashboard() {
 
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                  Total Spent
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  total damage to your wallet
                 </h3>
                 <svg
                   className="h-8 w-8 text-green-500"
@@ -172,6 +245,9 @@ export default function Dashboard() {
                   />
                 </svg>
               </div>
+              {/* {totalSpent && (<p className="text-3xl font-bold text-gray-900 dark:text-white">
+                ${totalSpent?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+              </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 ${stats.total_spent?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
               </p>
@@ -179,7 +255,7 @@ export default function Dashboard() {
 
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
                   Average Price
                 </h3>
                 <svg
@@ -196,6 +272,9 @@ export default function Dashboard() {
                   />
                 </svg>
               </div>
+              {/* {avgPrice && (<p className="text-3xl font-bold text-gray-900 dark:text-white">
+                ${avgPrice?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+              </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 ${stats.avg_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
               </p>

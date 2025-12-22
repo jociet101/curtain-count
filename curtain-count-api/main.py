@@ -38,7 +38,7 @@ app.add_middleware(
 
 @app.post("/upload")
 async def upload_csv(file: UploadFile = File(...)):
-    upload_id = uuid4().hex
+    upload_id = f"J{uuid4().hex}"
     csv_path = UPLOAD_DIR / f"{upload_id}.csv"
 
     # Save CSV to disk
@@ -100,7 +100,7 @@ async def upload_csv(file: UploadFile = File(...)):
     #
     # Example: Create a cleaned view with proper types and snake_case column names
     conn.execute(f"""
-        CREATE OR REPLACE VIEW {table_name}_clean AS
+        CREATE OR REPLACE VIEW {upload_id} AS
         SELECT 
             "Show" as show_name,
             CAST("Date" AS DATE) as show_date,
@@ -122,36 +122,83 @@ async def upload_csv(file: UploadFile = File(...)):
     # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_date ON {table_name} (\"Date\")")
     # conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{table_name}_theatre ON {table_name} (\"Theatre\")")
 
-    print(f"[UPLOAD] Cleaned view created: {table_name}_clean")
+    print(f"[UPLOAD] Cleaned view created: {upload_id}")
 
     if False:
         everything = conn.execute(f"""
                 SELECT
                     *
-                FROM {table_name}_clean
+                FROM {upload_id}
             """).fetchall()
 
         print(f"[UPLOAD] Everything: {everything}")
 
-    row_count = conn.execute(f"SELECT COUNT(*) FROM {table_name}_clean").fetchone()[0]
+    row_count = conn.execute(f"SELECT COUNT(*) FROM {upload_id}").fetchone()[0]
     print(f"[UPLOAD] Row count: {row_count}")
 
     result = {
         "message": "CSV uploaded successfully",
         "upload_id": upload_id,
-        "table": table_name,
+        "table": upload_id,
         "rows": row_count
     }
     
     return result
 
+@app.get("/total_shows/{upload_id}")
+def total_shows(upload_id: str):
+    try:
+        # Note: Column names with spaces need to be quoted in DuckDB
+        statistic = conn.execute(f"""
+                SELECT
+                    COUNT(*)
+                FROM {upload_id}
+            """).fetchone()[0]
+
+        print(f"[TOTAL_SHOWS] {statistic}")
+
+        return statistic
+    except Exception as e:
+        print(f"[TOTAL_SHOWS] Error: {e}")
+
+        return 0
+
+@app.get("/total_spent/{upload_id}")
+def total_spent(upload_id: str):
+    try:
+        statistic = conn.execute(f"""
+                SELECT
+                    SUM(price_paid)
+                FROM {upload_id}
+            """).fetchone()[0]
+
+        print(f"[TOTAL_SPENT] {statistic}")
+
+        return statistic
+    except Exception as e:
+        print(f"[TOTAL_SPENT] Error: {e}")
+
+        return 0
+
+@app.get("/avg_price/{upload_id}")
+def avg_price(upload_id: str):
+    try:
+        statistic = conn.execute(f"""
+                SELECT
+                    AVG(price_paid)
+                FROM {upload_id}
+            """).fetchone()[0]
+
+        print(f"[AVG_PRICE] {statistic}")
+
+        return statistic
+    except Exception as e:
+        print(f"[AVG_PRICE] Error: {e}")
+
+        return 0
+
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
-    table_name = f"data_{upload_id}_clean"
-    # If you created a cleaned view, use: table = f"data_{upload_id}_clean"
-
-    print(f"[STATS] Table name: {table_name}")
-
     try:
         # Note: Column names with spaces need to be quoted in DuckDB
         basic_stats = conn.execute(f"""
@@ -159,7 +206,7 @@ def stats(upload_id: str):
                     COUNT(*) as total_shows,
                     SUM(price_paid) as total_spent,
                     AVG(price_paid) as avg_price
-                FROM {table_name}
+                FROM {upload_id}
             """).fetchall()[0]
 
         print(f"[UPLOAD] Everything: {basic_stats}")
