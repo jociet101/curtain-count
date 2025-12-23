@@ -399,3 +399,43 @@ def classification_stats(upload_id: str, unique: bool = False):
         import traceback
         traceback.print_exc()
         return []
+
+@app.get("/day_of_week_stats/{upload_id}")
+def day_of_week_stats(upload_id: str):
+    try:
+        print(f"[DAY_OF_WEEK_STATS] Fetching day of week stats for: {upload_id}")
+        # Get day of week distribution using DuckDB's DAYNAME function
+        # Order by day of week (Sunday=0, Monday=1, ..., Saturday=6)
+        result = conn.execute(f"""
+            WITH day_stats AS (
+                SELECT 
+                    DAYNAME(show_date) as day_name,
+                    EXTRACT(DOW FROM show_date) as day_of_week,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE show_date IS NOT NULL
+                GROUP BY day_name, day_of_week
+            )
+            SELECT 
+                day_name,
+                count
+            FROM day_stats
+            ORDER BY day_of_week
+        """).fetchall()
+
+        # Convert to list of dictionaries
+        day_stats_list = [{"day": str(row[0]), "count": int(row[1])} for row in result]
+        
+        # Ensure all days are present (fill with 0 if missing)
+        all_days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        day_map = {item["day"]: item["count"] for item in day_stats_list}
+        complete_stats = [{"day": day, "count": day_map.get(day, 0)} for day in all_days]
+        
+        print(f"[DAY_OF_WEEK_STATS] Found distribution: {complete_stats}")
+
+        return complete_stats
+    except Exception as e:
+        print(f"[DAY_OF_WEEK_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
