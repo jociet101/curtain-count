@@ -10,8 +10,7 @@ interface Stats {
   unique_shows: number;
   unique_theatres: number;
   total_minutes: number;
-  most_visited_theatre: string | null;
-  most_visited_theatre_count: number;
+  most_visited_theatres: Array<{name: string; count: number}>;
   most_seen_shows: Array<{name: string; count: number}>;
 }
 
@@ -469,26 +468,23 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Most Visited Theatre and Most Seen Shows */}
-        {stats && (stats.most_visited_theatre || stats.most_seen_shows.length > 0) && (
+        {/* Most Visited Theatres and Most Seen Shows */}
+        {stats && (stats.most_visited_theatres.length > 0 || stats.most_seen_shows.length > 0) && (
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Most Visited Theatre */}
-            {stats.most_visited_theatre && (
+            {/* Most Visited Theatres */}
+            {stats.most_visited_theatres.length > 0 && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  you visited this theatre the most
+                  you visited {stats.most_visited_theatres.length > 1 ? 'each of these theatres' : 'this theatre'} the most ({stats.most_visited_theatres.length > 0 ? stats.most_visited_theatres[0].count : 0} {stats.most_visited_theatres.length > 0 && stats.most_visited_theatres[0].count === 1 ? 'visit' : 'visits'})
                 </h3>
-                <div className="flex items-center justify-between">
-                  <span className="text-xl font-medium text-gray-700 dark:text-gray-300">
-                    {stats.most_visited_theatre}
-                  </span>
-                  <span className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {stats.most_visited_theatre_count}
-                    <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
-                      {stats.most_visited_theatre_count === 1 ? 'visit' : 'visits'}
+                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
+                  {stats.most_visited_theatres.map((theatre, index) => (
+                    <span key={theatre.name}>
+                      {theatre.name}
+                      {index < stats.most_visited_theatres.length - 1 && ', '}
                     </span>
-                  </span>
-                </div>
+                  ))}
+                </p>
               </div>
             )}
 
@@ -557,7 +553,7 @@ export default function Dashboard() {
               <div>
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    Show Classifications
+                    basic or niche?
                   </h2>
                   <div className="flex items-center gap-3">
                     <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
@@ -632,7 +628,7 @@ export default function Dashboard() {
               <div>
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    Show Types
+                    pick your genre
                   </h2>
                   <div className="flex items-center gap-3">
                     <span className={`text-sm font-medium ${!showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>

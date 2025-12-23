@@ -212,20 +212,27 @@ def stats(upload_id: str):
 
         print(f"[STATS] Basic stats: {basic_stats}")
 
-        # Get theatre visited most frequently
+        # Get theatres visited most frequently (including ties)
         theatre_counts = conn.execute(f"""
-            SELECT 
-                theatre,
-                COUNT(*) as count
-            FROM {upload_id}
-            WHERE theatre IS NOT NULL AND theatre != ''
-            GROUP BY theatre
-            ORDER BY count DESC
-            LIMIT 1
-        """).fetchone()
+            WITH theatre_counts AS (
+                SELECT 
+                    theatre,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE theatre IS NOT NULL AND theatre != ''
+                GROUP BY theatre
+            ),
+            max_count AS (
+                SELECT MAX(count) as max_count
+                FROM theatre_counts
+            )
+            SELECT theatre, count
+            FROM theatre_counts
+            WHERE count = (SELECT max_count FROM max_count)
+            ORDER BY theatre ASC
+        """).fetchall()
         
-        most_visited_theatre = theatre_counts[0] if theatre_counts else None
-        most_visited_theatre_count = theatre_counts[1] if theatre_counts else 0
+        most_visited_theatres = [{"name": row[0], "count": row[1]} for row in theatre_counts] if theatre_counts else []
 
         # Get shows seen most frequently (including ties)
         show_counts = conn.execute(f"""
@@ -260,8 +267,7 @@ def stats(upload_id: str):
             "unique_shows": basic_stats[3] if basic_stats[3] else 0,
             "unique_theatres": basic_stats[4] if basic_stats[4] else 0,
             "total_minutes": int(basic_stats[5]) if basic_stats[5] else 0,
-            "most_visited_theatre": most_visited_theatre,
-            "most_visited_theatre_count": int(most_visited_theatre_count),
+            "most_visited_theatres": most_visited_theatres,
             "most_seen_shows": most_seen_shows,
         }
     except Exception as e:
@@ -274,8 +280,7 @@ def stats(upload_id: str):
             "unique_shows": 0,
             "unique_theatres": 0,
             "total_minutes": 0,
-            "most_visited_theatre": None,
-            "most_visited_theatre_count": 0,
+            "most_visited_theatres": [],
             "most_seen_shows": [],
             "error": str(e)
         }
