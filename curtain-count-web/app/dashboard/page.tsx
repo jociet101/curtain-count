@@ -656,7 +656,7 @@ export default function Dashboard() {
         {peopleStats.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              who was by your side?
+              your theatre besties
             </h2>
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="space-y-4">
@@ -845,119 +845,120 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Seat Section Stats - Pie Chart */}
-        {seatSectionStats.length > 0 && (
+        {/* Pie Charts - All in One Row */}
+        {(seatSectionStats.length > 0 || revivalStats.length > 0 || cityStats.length > 0) && (
           <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              seat section distribution
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex flex-col md:flex-row items-center justify-center gap-8">
-                <PieChart 
-                  data={seatSectionStats.map(item => ({ label: item.seat_section, count: item.count }))}
-                  colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4']}
-                  size={250}
-                />
-                <div className="space-y-2">
-                  {seatSectionStats.map((item, index) => {
-                    const total = seatSectionStats.reduce((sum, i) => sum + i.count, 0);
-                    const percentage = ((item.count / total) * 100).toFixed(1);
-                    const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'];
-                    return (
-                      <div key={item.seat_section} className="flex items-center gap-3">
-                        <div 
-                          className="w-4 h-4 rounded-full" 
-                          style={{ backgroundColor: colors[index % colors.length] }}
-                        />
-                        <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          {item.seat_section}
-                        </span>
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          ({item.count} - {percentage}%)
-                        </span>
-                      </div>
-                    );
-                  })}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Seat Section Stats - Pie Chart */}
+              {seatSectionStats.length > 0 && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 text-center">
+                    where did you sit?
+                  </h3>
+                  <div className="flex flex-col items-center justify-center gap-4">
+                    <PieChart 
+                      data={seatSectionStats.map(item => ({ label: item.seat_section, count: item.count }))}
+                      colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4']}
+                      size={200}
+                    />
+                    <div className="space-y-2 w-full">
+                      {seatSectionStats.map((item, index) => {
+                        const total = seatSectionStats.reduce((sum, i) => sum + i.count, 0);
+                        const percentage = ((item.count / total) * 100).toFixed(1);
+                        const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'];
+                        return (
+                          <div key={item.seat_section} className="flex items-center gap-3">
+                            <div 
+                              className="w-4 h-4 rounded-full flex-shrink-0" 
+                              style={{ backgroundColor: colors[index % colors.length] }}
+                            />
+                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                              {item.seat_section}
+                            </span>
+                            <span className="text-sm text-gray-600 dark:text-gray-400 ml-auto">
+                              ({item.count} - {percentage}%)
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
+              )}
 
-        {/* Revival Stats - Pie Chart */}
-        {revivalStats.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              revival distribution
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex flex-col md:flex-row items-center justify-center gap-8">
-                <PieChart 
-                  data={revivalStats.map(item => ({ label: item.revival, count: item.count }))}
-                  colors={['#10B981', '#EF4444']}
-                  size={250}
-                />
-                <div className="space-y-2">
-                  {revivalStats.map((item, index) => {
-                    const total = revivalStats.reduce((sum, i) => sum + i.count, 0);
-                    const percentage = ((item.count / total) * 100).toFixed(1);
-                    const colors = ['#10B981', '#EF4444'];
-                    return (
-                      <div key={item.revival} className="flex items-center gap-3">
-                        <div 
-                          className="w-4 h-4 rounded-full" 
-                          style={{ backgroundColor: colors[index % colors.length] }}
-                        />
-                        <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          {item.revival}
-                        </span>
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          ({item.count} - {percentage}%)
-                        </span>
-                      </div>
-                    );
-                  })}
+              {/* Revival Stats - Pie Chart */}
+              {revivalStats.length > 0 && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 text-center">
+                    is it a revival?
+                  </h3>
+                  <div className="flex flex-col items-center justify-center gap-4">
+                    <PieChart 
+                      data={revivalStats.map(item => ({ label: item.revival, count: item.count }))}
+                      colors={['#10B981', '#EF4444']}
+                      size={200}
+                    />
+                    <div className="space-y-2 w-full">
+                      {revivalStats.map((item, index) => {
+                        const total = revivalStats.reduce((sum, i) => sum + i.count, 0);
+                        const percentage = ((item.count / total) * 100).toFixed(1);
+                        const colors = ['#10B981', '#EF4444'];
+                        return (
+                          <div key={item.revival} className="flex items-center gap-3">
+                            <div 
+                              className="w-4 h-4 rounded-full flex-shrink-0" 
+                              style={{ backgroundColor: colors[index % colors.length] }}
+                            />
+                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                              {item.revival}
+                            </span>
+                            <span className="text-sm text-gray-600 dark:text-gray-400 ml-auto">
+                              ({item.count} - {percentage}%)
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
+              )}
 
-        {/* City Stats - Pie Chart */}
-        {cityStats.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              city distribution
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex flex-col md:flex-row items-start justify-center gap-8">
-                <PieChart 
-                  data={cityStats.map(item => ({ label: item.city, count: item.count }))}
-                  colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1']}
-                  size={250}
-                />
-                <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {cityStats.map((item, index) => {
-                    const total = cityStats.reduce((sum, i) => sum + i.count, 0);
-                    const percentage = ((item.count / total) * 100).toFixed(1);
-                    const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'];
-                    return (
-                      <div key={item.city} className="flex items-center gap-3">
-                        <div 
-                          className="w-4 h-4 rounded-full flex-shrink-0" 
-                          style={{ backgroundColor: colors[index % colors.length] }}
-                        />
-                        <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          {item.city}
-                        </span>
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          ({item.count} - {percentage}%)
-                        </span>
-                      </div>
-                    );
-                  })}
+              {/* City Stats - Pie Chart */}
+              {cityStats.length > 0 && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 text-center">
+                    where was the show?
+                  </h3>
+                  <div className="flex flex-col items-center justify-center gap-4">
+                    <PieChart 
+                      data={cityStats.map(item => ({ label: item.city, count: item.count }))}
+                      colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1']}
+                      size={200}
+                    />
+                    <div className="space-y-2 w-full max-h-64 overflow-y-auto">
+                      {cityStats.map((item, index) => {
+                        const total = cityStats.reduce((sum, i) => sum + i.count, 0);
+                        const percentage = ((item.count / total) * 100).toFixed(1);
+                        const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'];
+                        return (
+                          <div key={item.city} className="flex items-center gap-3">
+                            <div 
+                              className="w-4 h-4 rounded-full flex-shrink-0" 
+                              style={{ backgroundColor: colors[index % colors.length] }}
+                            />
+                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                              {item.city}
+                            </span>
+                            <span className="text-sm text-gray-600 dark:text-gray-400 ml-auto">
+                              ({item.count} - {percentage}%)
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         )}
