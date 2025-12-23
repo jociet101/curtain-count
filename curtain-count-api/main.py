@@ -21,6 +21,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat Section', 'Seat Number', 'Price Paid', 'Purchase Method', 'Revival', 'Classification', 'City']
+
 # class ShowEntry(BaseModel):
 #     show_name: str
 #     show_date: date
@@ -56,6 +58,13 @@ async def upload_csv(file: UploadFile = File(...)):
         reader = csv.DictReader(input_io)
         fieldnames = reader.fieldnames
 
+        if fieldnames != FIELDNAMES:
+            return {
+                "error": True,
+                "message": "File columns are not correct. Please refer to the template for the correct columns.",
+                "upload_id": None
+            }
+
         if fieldnames and "Date" in fieldnames:
             writer = csv.DictWriter(output_io, fieldnames=fieldnames)
             writer.writeheader()
@@ -70,7 +79,7 @@ async def upload_csv(file: UploadFile = File(...)):
                         row["Date"] = dt.strftime("%Y-%m-%d")
                 except Exception:
                     row["Date"] = None
-                print(f"[UPLOAD] Date: {row["Date"]}")
+                # print(f"[UPLOAD] Date: {row["Date"]}")
                 writer.writerow(row)
             processed_bytes = output_io.getvalue().encode('utf-8')
         else:
@@ -93,6 +102,15 @@ async def upload_csv(file: UploadFile = File(...)):
         FROM read_csv_auto('{csv_path}')
     """)
 
+    if False:
+        everything = conn.execute(f"""
+                SELECT
+                    *
+                FROM {table_name}
+            """).fetchall()
+
+        print(f"[UPLOAD] Everything: {everything}")
+
     # DuckDB's read_csv_auto will automatically detect types, but you may want to:
     # 1. Create a cleaned view with proper types and column names
     # 2. Handle data cleaning/transformation
@@ -113,7 +131,7 @@ async def upload_csv(file: UploadFile = File(...)):
             CAST("Price Paid" AS DOUBLE) as price_paid,
             "Purchase Method" as purchase_method,
             CAST("Revival" AS BOOLEAN) as is_revival,
-            "Type" as type,
+            "Classification" as classification,
             "City" as city
         FROM {table_name}
     """)
@@ -133,31 +151,44 @@ async def upload_csv(file: UploadFile = File(...)):
 
         print(f"[UPLOAD] Everything: {everything}")
 
-    row_count = conn.execute(f"SELECT COUNT(*) FROM {upload_id}").fetchone()[0]
-    print(f"[UPLOAD] Row count: {row_count}")
+    # row_count = conn.execute(f"SELECT COUNT(*) FROM {upload_id}").fetchone()[0]
+    # print(f"[UPLOAD] Row count: {row_count}")
 
     result = {
         "message": "CSV uploaded successfully",
-        "upload_id": upload_id,
-        "rows": row_count
+        "upload_id": upload_id
+        # "rows": row_count
     }
     
     return result
 
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
+    print(f"[STATS] Fetching stats for: {upload_id}")
+
+    if False:
+        everything = conn.execute(f"""
+                SELECT
+                    *
+                FROM {upload_id}
+            """).fetchall()
+
+        print(f"[UPLOAD] Everything: {everything}")
+    
     try:
         # Note: Column names with spaces need to be quoted in DuckDB
         basic_stats = conn.execute(f"""
-                SELECT
-                    COUNT(*) as total_shows,
-                    SUM(price_paid) as total_spent,
-                    AVG(price_paid) as avg_price,
-                    COUNT(DISTINCT show_name) as unique_shows,
-                    COUNT(DISTINCT theatre) as unique_theatres,
-                    SUM(length_minutes) as total_minutes
-                FROM {upload_id}
-            """).fetchall()[0]
+            SELECT
+                COUNT(*) as total_shows,
+                SUM(price_paid) as total_spent,
+                AVG(price_paid) as avg_price,
+                COUNT(DISTINCT show_name) as unique_shows,
+                COUNT(DISTINCT theatre) as unique_theatres,
+                SUM(length_minutes) as total_minutes
+            FROM {upload_id}
+        """).fetchall()[0]
+
+        print(f"[STATS] Basic stats: {basic_stats}")
 
         return {
             "total_shows": basic_stats[0] if basic_stats[0] else 0,
@@ -234,9 +265,11 @@ def avg_price(upload_id: str):
 
 @app.get("/people_stats/{upload_id}")
 def people_stats(upload_id: str):
+    print(f"[PEOPLE_STATS] Fetching people stats for: {upload_id}")
     try:
         # Split comma-separated people names, unnest them, and count occurrences
         # DuckDB's string_split returns a list, which we can unnest
+        print(f"[PEOPLE_STATS] Querying DuckDB")
         result = conn.execute(f"""
             WITH split_people AS (
                 SELECT 
