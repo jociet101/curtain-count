@@ -26,6 +26,7 @@ export default function Dashboard() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -75,6 +76,25 @@ export default function Dashboard() {
       }
     };
     fetchStats();
+
+    // Fetch people stats
+    const fetchPeopleStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/people_stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch people stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setPeopleStats(data || []);
+      } catch (err) {
+        console.error('Error fetching people stats:', err);
+        // Don't set error state for people stats, just log it
+      }
+    };
+
+    fetchPeopleStats();
 
     // TOTAL SHOWS
     const fetchTotalShows = async () => {
@@ -365,6 +385,44 @@ export default function Dashboard() {
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 {stats.total_minutes ? formatMinutes(stats.total_minutes) : '0'}
               </p>
+            </div>
+          </div>
+        )}
+
+        {/* People Stats Section */}
+        {peopleStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              who'd you bring with you?
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="space-y-4">
+                {peopleStats.slice(0, 5).map((person, index) => (
+                  <div
+                    key={person.name}
+                    className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                  >
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
+                        <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                          {index + 1}
+                        </span>
+                      </div>
+                      <span className="text-lg font-medium text-gray-900 dark:text-white">
+                        {person.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                        {person.count}
+                      </span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                        {person.count === 1 ? 'show' : 'shows'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

@@ -231,3 +231,40 @@ def avg_price(upload_id: str):
         print(f"[AVG_PRICE] Error: {e}")
 
         return 0
+
+@app.get("/people_stats/{upload_id}")
+def people_stats(upload_id: str):
+    try:
+        # Split comma-separated people names, unnest them, and count occurrences
+        # DuckDB's string_split returns a list, which we can unnest
+        result = conn.execute(f"""
+            WITH split_people AS (
+                SELECT 
+                    unnest(string_split(people, ',')) as name
+                FROM {upload_id}
+                WHERE people IS NOT NULL AND people != ''
+            ),
+            trimmed_names AS (
+                SELECT trim(name) as name
+                FROM split_people
+                WHERE trim(name) != '' AND name IS NOT NULL
+            )
+            SELECT 
+                name,
+                COUNT(*) as count
+            FROM trimmed_names
+            GROUP BY name
+            ORDER BY count DESC, name ASC
+        """).fetchall()
+
+        # Convert to list of dictionaries
+        people_stats_list = [{"name": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[PEOPLE_STATS] Found {len(people_stats_list)} unique people")
+
+        return people_stats_list
+    except Exception as e:
+        print(f"[PEOPLE_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
