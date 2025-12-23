@@ -10,6 +10,9 @@ interface Stats {
   unique_shows: number;
   unique_theatres: number;
   total_minutes: number;
+  most_visited_theatre: string | null;
+  most_visited_theatre_count: number;
+  most_seen_shows: Array<{name: string; count: number}>;
 }
 
 export default function Dashboard() {
@@ -17,16 +20,17 @@ export default function Dashboard() {
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
 
-  // ALL THE STATS
-  const [totalShows, setTotalShows] = useState<number | null>(null);
-  const [totalSpent, setTotalSpent] = useState<number | null>(null);
-  const [avgPrice, setAvgPrice] = useState<number | null>(null);
+  // // ALL THE STATS
+  // const [totalShows, setTotalShows] = useState<number | null>(null);
+  // const [totalSpent, setTotalSpent] = useState<number | null>(null);
+  // const [avgPrice, setAvgPrice] = useState<number | null>(null);
 
   ///////////////////////
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
+  const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -58,24 +62,23 @@ export default function Dashboard() {
   useEffect(() => {
     if (!uploadId) return;
 
-    const fetchStats = async () => {
+
+    // Fetch classification stats
+    const fetchClassificationStats = async () => {
       try {
-        const response = await fetch(`${API_URL}/stats/${uploadId}`);
+        const response = await fetch(`${API_URL}/classification_stats/${uploadId}`);
         
         if (!response.ok) {
-          throw new Error(`Failed to fetch stats: ${response.status}`);
+          throw new Error(`Failed to fetch classification stats: ${response.status}`);
         }
 
         const data = await response.json();
-        setStats(data);
+        setClassificationStats(data || []);
       } catch (err) {
-        console.error('Error fetching stats:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load stats');
-      } finally {
-        setLoading(false);
+        console.error('Error fetching classification stats:', err);
+        // Don't set error state for classification stats, just log it
       }
     };
-    fetchStats();
 
     // Fetch people stats
     const fetchPeopleStats = async () => {
@@ -91,72 +94,93 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching people stats:', err);
         // Don't set error state for people stats, just log it
+      } finally {
+        setLoading(false);
+        fetchClassificationStats();
       }
     };
 
-    fetchPeopleStats();
+    const fetchStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setStats(data);
+      } catch (err) {
+        console.error('Error fetching stats:', err);
+        setError(err instanceof Error ? err.message : 'Failed to load stats');
+       } finally {
+         setLoading(false);
+         fetchPeopleStats();
+       }
+     };
+     fetchStats();
 
     // TOTAL SHOWS
-    const fetchTotalShows = async () => {
-      try {
-        const response = await fetch(`${API_URL}/total_shows/${uploadId}`);
+    // const fetchTotalShows = async () => {
+    //   try {
+    //     const response = await fetch(`${API_URL}/total_shows/${uploadId}`);
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch total_shows: ${response.status}`);
-        }
+    //     if (!response.ok) {
+    //       throw new Error(`Failed to fetch total_shows: ${response.status}`);
+    //     }
 
-        const data = await response.json();
-        console.log('Total shows data:', data);
-        setTotalShows(data);
-      } catch (err) {
-        console.error('Error fetching total_shows:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load total_shows');
-      } finally {
-        setLoading(false);
-      }
-    };
-    // fetchTotalShows();
+    //     const data = await response.json();
+    //     console.log('Total shows data:', data);
+    //     setTotalShows(data);
+    //   } catch (err) {
+    //     console.error('Error fetching total_shows:', err);
+    //     setError(err instanceof Error ? err.message : 'Failed to load total_shows');
+    //   } finally {
+    //     setLoading(false);
+    //   }
+    // };
+    // // fetchTotalShows();
 
-    // TOTAL SPENT
-    const fetchTotalSpent = async () => {
-      try {
-        const response = await fetch(`${API_URL}/total_spent/${uploadId}`);
+    // // TOTAL SPENT
+    // const fetchTotalSpent = async () => {
+    //   try {
+    //     const response = await fetch(`${API_URL}/total_spent/${uploadId}`);
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch total_spent: ${response.status}`);
-        }
+    //     if (!response.ok) {
+    //       throw new Error(`Failed to fetch total_spent: ${response.status}`);
+    //     }
 
-        const data = await response.json();
-        console.log('Total spent data:', data);
-        setTotalSpent(data);
-      } catch (err) {
-        console.error('Error fetching total_spent:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load total_spent');
-      } finally {
-        setLoading(false);
-      }
-    };
-    // fetchTotalSpent();
+    //     const data = await response.json();
+    //     console.log('Total spent data:', data);
+    //     setTotalSpent(data);
+    //   } catch (err) {
+    //     console.error('Error fetching total_spent:', err);
+    //     setError(err instanceof Error ? err.message : 'Failed to load total_spent');
+    //   } finally {
+    //     setLoading(false);
+    //   }
+    // };
+    // // fetchTotalSpent();
 
-    // AVG PRICE
-    const fetchAvgPrice = async () => {
-      try {
-        const response = await fetch(`${API_URL}/avg_price/${uploadId}`);
+    // // AVG PRICE
+    // const fetchAvgPrice = async () => {
+    //   try {
+    //     const response = await fetch(`${API_URL}/avg_price/${uploadId}`);
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch avg_price: ${response.status}`);
-        }
+    //     if (!response.ok) {
+    //       throw new Error(`Failed to fetch avg_price: ${response.status}`);
+    //     }
 
-        const data = await response.json();
-        console.log('Avg price data:', data);
-        setAvgPrice(data);
-      } catch (err) {
-        console.error('Error fetching avg_price:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load avg_price');
-      } finally {
-        setLoading(false);
-      }
-    };
+    //     const data = await response.json();
+    //     console.log('Avg price data:', data);
+    //     setAvgPrice(data);
+    //   } catch (err) {
+    //     console.error('Error fetching avg_price:', err);
+    //     setError(err instanceof Error ? err.message : 'Failed to load avg_price');
+    //   } finally {
+    //     setLoading(false);
+    //   }
+    // };
     // fetchAvgPrice();
   }, [uploadId, API_URL]);
 
@@ -237,7 +261,7 @@ export default function Dashboard() {
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
-                  number of visits to the theatre
+                  total number of shows
                 </h3>
                 <svg
                   className="h-8 w-8 text-blue-500"
@@ -389,6 +413,55 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Most Visited Theatre and Most Seen Shows */}
+        {stats && (stats.most_visited_theatre || stats.most_seen_shows.length > 0) && (
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Most Visited Theatre */}
+            {stats.most_visited_theatre && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Most Visited Theatre
+                </h3>
+                <div className="flex items-center justify-between">
+                  <span className="text-xl font-medium text-gray-700 dark:text-gray-300">
+                    {stats.most_visited_theatre}
+                  </span>
+                  <span className="text-2xl font-bold text-gray-900 dark:text-white">
+                    {stats.most_visited_theatre_count}
+                    <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
+                      {stats.most_visited_theatre_count === 1 ? 'visit' : 'visits'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Most Seen Shows */}
+            {stats.most_seen_shows.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Most Seen Show{stats.most_seen_shows.length > 1 ? 's' : ''}
+                </h3>
+                <div className="space-y-3">
+                  {stats.most_seen_shows.map((show, index) => (
+                    <div key={show.name} className="flex items-center justify-between">
+                      <span className="text-lg font-medium text-gray-700 dark:text-gray-300">
+                        {show.name}
+                      </span>
+                      <span className="text-xl font-bold text-gray-900 dark:text-white">
+                        {show.count}
+                        <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
+                          {show.count === 1 ? 'time' : 'times'}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* People Stats Section */}
         {peopleStats.length > 0 && (
           <div className="mt-12">
@@ -418,6 +491,44 @@ export default function Dashboard() {
                       </span>
                       <span className="text-sm text-gray-500 dark:text-gray-400">
                         {person.count === 1 ? 'show' : 'shows'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Classification Stats Section */}
+        {classificationStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              Show Classifications
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="space-y-4">
+                {classificationStats.map((item, index) => (
+                  <div
+                    key={item.classification}
+                    className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                  >
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900 flex items-center justify-center mr-4">
+                        <span className="text-purple-600 dark:text-purple-400 font-semibold text-sm">
+                          {index + 1}
+                        </span>
+                      </div>
+                      <span className="text-lg font-medium text-gray-900 dark:text-white">
+                        {item.classification}
+                      </span>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                        {item.count}
+                      </span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                        {item.count === 1 ? 'show' : 'shows'}
                       </span>
                     </div>
                   </div>

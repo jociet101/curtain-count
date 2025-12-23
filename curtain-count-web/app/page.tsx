@@ -45,6 +45,14 @@ export default function Home() {
       }
 
       const data = await response.json();
+
+      if (data.error) {
+        setMessage({
+          type: 'error',
+          text: data.message || 'File upload failed.',
+        });
+        return;
+      }
       
       // Navigate to dashboard if upload_id is present
       if (data.upload_id) {

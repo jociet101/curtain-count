@@ -23,6 +23,8 @@ app.add_middleware(
 
 FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat Section', 'Seat Number', 'Price Paid', 'Purchase Method', 'Revival', 'Classification', 'City']
 
+VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
+
 # class ShowEntry(BaseModel):
 #     show_name: str
 #     show_date: date
@@ -68,7 +70,16 @@ async def upload_csv(file: UploadFile = File(...)):
         if fieldnames and "Date" in fieldnames:
             writer = csv.DictWriter(output_io, fieldnames=fieldnames)
             writer.writeheader()
-            for row in reader:
+            for row_num, row in enumerate(reader, start=2):  # start=2 because row 1 is header
+                # Validate Classification
+                classification = row.get("Classification", "").strip()
+                if classification and classification not in VALID_CLASSIFICATIONS:
+                    return {
+                        "error": True,
+                        "message": f"Invalid Classification value '{classification}' on row {row_num}. Valid values are: {', '.join(VALID_CLASSIFICATIONS)}.",
+                        "upload_id": None
+                    }
+                
                 # date parsing logic
                 date_str = row.get("Date", "")
                 try:
@@ -190,6 +201,47 @@ def stats(upload_id: str):
 
         print(f"[STATS] Basic stats: {basic_stats}")
 
+        # Get theatre visited most frequently
+        theatre_counts = conn.execute(f"""
+            SELECT 
+                theatre,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE theatre IS NOT NULL AND theatre != ''
+            GROUP BY theatre
+            ORDER BY count DESC
+            LIMIT 1
+        """).fetchone()
+        
+        most_visited_theatre = theatre_counts[0] if theatre_counts else None
+        most_visited_theatre_count = theatre_counts[1] if theatre_counts else 0
+
+        # Get shows seen most frequently (including ties)
+        show_counts = conn.execute(f"""
+            WITH show_counts AS (
+                SELECT 
+                    show_name,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE show_name IS NOT NULL AND show_name != ''
+                GROUP BY show_name
+            ),
+            max_count AS (
+                SELECT MAX(count) as max_count
+                FROM show_counts
+            )
+            SELECT show_name, count
+            FROM show_counts
+            WHERE count = (SELECT max_count FROM max_count)
+            ORDER BY show_name ASC
+        """).fetchall()
+
+        most_seen_shows = [{"name": row[0], "count": row[1]} for row in show_counts] if show_counts else []
+
+        print(f"[STATS] Show counts: {show_counts}")
+        # print(f"[STATS] Max count: {max_count}")
+        print(f"[STATS] Most seen shows: {most_seen_shows}")
+
         return {
             "total_shows": basic_stats[0] if basic_stats[0] else 0,
             "total_spent": float(basic_stats[1]) if basic_stats[1] else 0.0,
@@ -197,6 +249,9 @@ def stats(upload_id: str):
             "unique_shows": basic_stats[3] if basic_stats[3] else 0,
             "unique_theatres": basic_stats[4] if basic_stats[4] else 0,
             "total_minutes": int(basic_stats[5]) if basic_stats[5] else 0,
+            "most_visited_theatre": most_visited_theatre,
+            "most_visited_theatre_count": int(most_visited_theatre_count),
+            "most_seen_shows": most_seen_shows,
         }
     except Exception as e:
         print(f"[STATS] Error: {e}")
@@ -208,6 +263,9 @@ def stats(upload_id: str):
             "unique_shows": 0,
             "unique_theatres": 0,
             "total_minutes": 0,
+            "most_visited_theatre": None,
+            "most_visited_theatre_count": 0,
+            "most_seen_shows": [],
             "error": str(e)
         }
 
@@ -298,6 +356,33 @@ def people_stats(upload_id: str):
         return people_stats_list
     except Exception as e:
         print(f"[PEOPLE_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
+@app.get("/classification_stats/{upload_id}")
+def classification_stats(upload_id: str):
+    try:
+        print(f"[CLASSIFICATION_STATS] Fetching classification stats for: {upload_id}")
+        # Count occurrences of each classification
+        result = conn.execute(f"""
+            SELECT 
+                classification,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE classification IS NOT NULL AND classification != ''
+            GROUP BY classification
+            ORDER BY count DESC, classification ASC
+        """).fetchall()
+
+        # Convert to list of dictionaries
+        classification_stats_list = [{"classification": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[CLASSIFICATION_STATS] Found {len(classification_stats_list)} unique classifications")
+
+        return classification_stats_list
+    except Exception as e:
+        print(f"[CLASSIFICATION_STATS] Error: {e}")
         import traceback
         traceback.print_exc()
         return []
