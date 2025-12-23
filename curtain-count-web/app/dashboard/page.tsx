@@ -420,7 +420,7 @@ export default function Dashboard() {
             {stats.most_visited_theatre && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  Most Visited Theatre
+                  you visited this theatre the most
                 </h3>
                 <div className="flex items-center justify-between">
                   <span className="text-xl font-medium text-gray-700 dark:text-gray-300">
@@ -440,7 +440,7 @@ export default function Dashboard() {
             {stats.most_seen_shows.length > 0 && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  Most Seen Show{stats.most_seen_shows.length > 1 ? 's' : ''}
+                  you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
                 </h3>
                 <div className="space-y-3">
                   {stats.most_seen_shows.map((show, index) => (
@@ -449,10 +449,10 @@ export default function Dashboard() {
                         {show.name}
                       </span>
                       <span className="text-xl font-bold text-gray-900 dark:text-white">
-                        {show.count}
-                        <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
+                        {/* {show.count} */}
+                        {/* <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
                           {show.count === 1 ? 'time' : 'times'}
-                        </span>
+                        </span> */}
                       </span>
                     </div>
                   ))}
