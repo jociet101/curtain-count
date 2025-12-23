@@ -456,21 +456,14 @@ export default function Dashboard() {
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                   you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
                 </h3>
-                <div className="space-y-3">
+                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
                   {stats.most_seen_shows.map((show, index) => (
-                    <div key={show.name} className="flex items-center justify-between">
-                      <span className="text-lg font-medium text-gray-700 dark:text-gray-300">
-                        {show.name}
-                      </span>
-                      <span className="text-xl font-bold text-gray-900 dark:text-white">
-                        {/* {show.count} */}
-                        {/* <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1">
-                          {show.count === 1 ? 'time' : 'times'}
-                        </span> */}
-                      </span>
-                    </div>
+                    <span key={show.name}>
+                      {show.name}
+                      {index < stats.most_seen_shows.length - 1 && ', '}
+                    </span>
                   ))}
-                </div>
+                </p>
               </div>
             )}
           </div>
