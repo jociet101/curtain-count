@@ -10,8 +10,9 @@ interface Stats {
   unique_shows: number;
   unique_theatres: number;
   total_minutes: number;
-  most_visited_theatres: Array<{name: string; count: number}>;
+  most_visited_theatres: Array<{name: string; count: number; shows: Array<string>}>;
   most_seen_shows: Array<{name: string; count: number}>;
+  most_unique_shows_theatres: Array<{name: string; count: number; shows: Array<string>}>;
 }
 
 export default function Dashboard() {
@@ -468,23 +469,52 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Most Visited Theatres and Most Seen Shows */}
-        {stats && (stats.most_visited_theatres.length > 0 || stats.most_seen_shows.length > 0) && (
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Most Visited Theatres, Most Unique Shows Theatres, and Most Seen Shows */}
+        {stats && (stats.most_visited_theatres.length > 0 || stats.most_unique_shows_theatres.length > 0 || stats.most_seen_shows.length > 0) && (
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Most Visited Theatres */}
             {stats.most_visited_theatres.length > 0 && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                   you visited {stats.most_visited_theatres.length > 1 ? 'each of these theatres' : 'this theatre'} the most ({stats.most_visited_theatres.length > 0 ? stats.most_visited_theatres[0].count : 0} {stats.most_visited_theatres.length > 0 && stats.most_visited_theatres[0].count === 1 ? 'visit' : 'visits'})
                 </h3>
-                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
-                  {stats.most_visited_theatres.map((theatre, index) => (
-                    <span key={theatre.name}>
-                      {theatre.name}
-                      {index < stats.most_visited_theatres.length - 1 && ', '}
-                    </span>
+                <div className="space-y-4">
+                  {stats.most_visited_theatres.map((theatre, theatreIndex) => (
+                    <div key={theatre.name}>
+                      <p className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                        {theatre.name}
+                      </p>
+                      {theatre.shows && theatre.shows.length > 0 && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Shows: {theatre.shows.join(', ')}
+                        </p>
+                      )}
+                    </div>
                   ))}
-                </p>
+                </div>
+              </div>
+            )}
+
+            {/* Theatre with Most Unique Shows */}
+            {stats.most_unique_shows_theatres.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  {stats.most_unique_shows_theatres.length > 1 ? 'these theatres' : 'this theatre'} gave you the most variety ({stats.most_unique_shows_theatres.length > 0 ? stats.most_unique_shows_theatres[0].count : 0} {stats.most_unique_shows_theatres.length > 0 && stats.most_unique_shows_theatres[0].count === 1 ? 'unique show' : 'unique shows'})
+                </h3>
+                <div className="space-y-4">
+                  {stats.most_unique_shows_theatres.map((theatre, theatreIndex) => (
+                    <div key={theatre.name}>
+                      <p className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                        {theatre.name}
+                      </p>
+                      {theatre.shows && theatre.shows.length > 0 && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Shows: {theatre.shows.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -511,7 +541,7 @@ export default function Dashboard() {
         {peopleStats.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              who'd you bring with you?
+              who was by your side?
             </h2>
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="space-y-4">

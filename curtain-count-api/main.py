@@ -233,6 +233,19 @@ def stats(upload_id: str):
         """).fetchall()
         
         most_visited_theatres = [{"name": row[0], "count": row[1]} for row in theatre_counts] if theatre_counts else []
+        
+        # Get shows seen at each most visited theatre
+        for theatre_info in most_visited_theatres:
+            theatre_name = theatre_info["name"]
+            # Escape single quotes in theatre name for SQL
+            escaped_theatre_name = theatre_name.replace("'", "''")
+            shows_at_theatre = conn.execute(f"""
+                SELECT DISTINCT show_name
+                FROM {upload_id}
+                WHERE theatre = '{escaped_theatre_name}' AND show_name IS NOT NULL AND show_name != ''
+                ORDER BY show_name ASC
+            """).fetchall()
+            theatre_info["shows"] = [row[0] for row in shows_at_theatre] if shows_at_theatre else []
 
         # Get shows seen most frequently (including ties)
         show_counts = conn.execute(f"""
@@ -256,6 +269,41 @@ def stats(upload_id: str):
 
         most_seen_shows = [{"name": row[0], "count": row[1]} for row in show_counts] if show_counts else []
 
+        # Get theatres with most unique shows (including ties)
+        unique_show_theatres = conn.execute(f"""
+            WITH theatre_unique_shows AS (
+                SELECT 
+                    theatre,
+                    COUNT(DISTINCT show_name) as unique_show_count
+                FROM {upload_id}
+                WHERE theatre IS NOT NULL AND theatre != '' AND show_name IS NOT NULL AND show_name != ''
+                GROUP BY theatre
+            ),
+            max_unique_count AS (
+                SELECT MAX(unique_show_count) as max_count
+                FROM theatre_unique_shows
+            )
+            SELECT theatre, unique_show_count
+            FROM theatre_unique_shows
+            WHERE unique_show_count = (SELECT max_count FROM max_unique_count)
+            ORDER BY theatre ASC
+        """).fetchall()
+        
+        most_unique_shows_theatres = [{"name": row[0], "count": row[1]} for row in unique_show_theatres] if unique_show_theatres else []
+        
+        # Get shows seen at each theatre with most unique shows
+        for theatre_info in most_unique_shows_theatres:
+            theatre_name = theatre_info["name"]
+            # Escape single quotes in theatre name for SQL
+            escaped_theatre_name = theatre_name.replace("'", "''")
+            shows_at_theatre = conn.execute(f"""
+                SELECT DISTINCT show_name
+                FROM {upload_id}
+                WHERE theatre = '{escaped_theatre_name}' AND show_name IS NOT NULL AND show_name != ''
+                ORDER BY show_name ASC
+            """).fetchall()
+            theatre_info["shows"] = [row[0] for row in shows_at_theatre] if shows_at_theatre else []
+
         print(f"[STATS] Show counts: {show_counts}")
         # print(f"[STATS] Max count: {max_count}")
         print(f"[STATS] Most seen shows: {most_seen_shows}")
@@ -269,6 +317,7 @@ def stats(upload_id: str):
             "total_minutes": int(basic_stats[5]) if basic_stats[5] else 0,
             "most_visited_theatres": most_visited_theatres,
             "most_seen_shows": most_seen_shows,
+            "most_unique_shows_theatres": most_unique_shows_theatres,
         }
     except Exception as e:
         print(f"[STATS] Error: {e}")
@@ -282,6 +331,7 @@ def stats(upload_id: str):
             "total_minutes": 0,
             "most_visited_theatres": [],
             "most_seen_shows": [],
+            "most_unique_shows_theatres": [],
             "error": str(e)
         }
 
