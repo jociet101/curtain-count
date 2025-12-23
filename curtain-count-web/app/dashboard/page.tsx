@@ -101,6 +101,8 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching day of week stats:', err);
         // Don't set error state for day of week stats, just log it
+      } finally {
+        fetchClassificationStats(false);
       }
     };
 
@@ -118,6 +120,8 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching people stats:', err);
         // Don't set error state for people stats, just log it
+      } finally {
+        fetchDayOfWeekStats();
       }
     };
 
@@ -137,8 +141,6 @@ export default function Dashboard() {
        } finally {
          setLoading(false);
          fetchPeopleStats();
-         fetchClassificationStats(false); // Start with including repetitions
-         fetchDayOfWeekStats();
        }
      };
      fetchStats();
@@ -526,46 +528,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Day of Week Stats Section */}
-        {dayOfWeekStats.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              Shows by Day of Week
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-end justify-between gap-2" style={{ height: '256px' }}>
-                {dayOfWeekStats.map((item) => {
-                  const maxCount = Math.max(...dayOfWeekStats.map(d => d.count), 1);
-                  const percentage = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
-                  const barHeight = `${percentage}%`;
-                  
-                  return (
-                    <div key={item.day} className="flex-1 flex flex-col items-center justify-end gap-2 h-full">
-                      <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
-                        <div 
-                          className="w-full bg-blue-600 dark:bg-blue-500 rounded-t transition-all duration-500"
-                          style={{ 
-                            height: barHeight,
-                            minHeight: item.count > 0 ? '4px' : '0px'
-                          }}
-                        />
-                      </div>
-                      <div className="text-center mt-2">
-                        <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                          {item.count}
-                        </div>
-                        <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                          {item.day.substring(0, 3)}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Classification Stats Section */}
         {classificationStats.length > 0 && (
           <div className="mt-12">
@@ -636,6 +598,46 @@ export default function Dashboard() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Day of Week Stats Section */}
+        {dayOfWeekStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              your show going day of week distribution
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex items-end justify-between gap-2" style={{ height: '256px' }}>
+                {dayOfWeekStats.map((item) => {
+                  const maxCount = Math.max(...dayOfWeekStats.map(d => d.count), 1);
+                  const percentage = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
+                  const barHeight = `${percentage}%`;
+                  
+                  return (
+                    <div key={item.day} className="flex-1 flex flex-col items-center justify-end gap-2 h-full">
+                      <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
+                        <div 
+                          className="w-full bg-blue-600 dark:bg-blue-500 rounded-t transition-all duration-500"
+                          style={{ 
+                            height: barHeight,
+                            minHeight: item.count > 0 ? '4px' : '0px'
+                          }}
+                        />
+                      </div>
+                      <div className="text-center mt-2">
+                        <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                          {item.count}
+                        </div>
+                        <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                          {item.day.substring(0, 3)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
