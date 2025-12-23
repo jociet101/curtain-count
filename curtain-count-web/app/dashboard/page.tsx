@@ -355,27 +355,55 @@ export default function Dashboard() {
               </p>
             </div>
 
+            {/* Most Seen Shows - moved from below */}
+            {stats && stats.most_seen_shows.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
+                </h3>
+                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
+                  {stats.most_seen_shows.map((show, index) => (
+                    <span key={show.name}>
+                      {show.name}
+                      {index < stats.most_seen_shows.length - 1 && ', '}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            )}
+
+            {/* Total Time in Seat */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
-                  unique theatres visited
+                  total time in a seat
                 </h3>
-                <svg
-                  className="h-8 w-8 text-indigo-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`}>
+                    mins
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimeDetailedMode(!timeDetailedMode)}
+                    className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 ${
+                      timeDetailedMode ? 'bg-pink-600' : 'bg-gray-200 dark:bg-gray-600'
+                    }`}
+                    role="switch"
+                    aria-checked={timeDetailedMode}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        timeDetailedMode ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    days
+                  </span>
+                </div>
               </div>
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
-                {stats.unique_theatres?.toLocaleString() || 0}
+                {stats.total_minutes ? formatMinutes(stats.total_minutes, timeDetailedMode) : '0'}
               </p>
             </div>
 
@@ -432,46 +460,39 @@ export default function Dashboard() {
                 ${stats.avg_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
               </p>
             </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
-                  total time your butt was in a seat
-                </h3>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`}>
-                    mins
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTimeDetailedMode(!timeDetailedMode)}
-                    className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 ${
-                      timeDetailedMode ? 'bg-pink-600' : 'bg-gray-200 dark:bg-gray-600'
-                    }`}
-                    role="switch"
-                    aria-checked={timeDetailedMode}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        timeDetailedMode ? 'translate-x-4' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                    days
-                  </span>
-                </div>
-              </div>
-              <p className="text-3xl font-bold text-gray-900 dark:text-white">
-                {stats.total_minutes ? formatMinutes(stats.total_minutes, timeDetailedMode) : '0'}
-              </p>
-            </div>
           </div>
         )}
 
         {/* Most Visited Theatres, Most Unique Shows Theatres, and Most Seen Shows */}
         {stats && (stats.most_visited_theatres.length > 0 || stats.most_unique_shows_theatres.length > 0 || stats.most_seen_shows.length > 0) && (
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Unique Theatres Visited - moved from above */}
+            {stats && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                    unique theatres visited
+                  </h3>
+                  <svg
+                    className="h-8 w-8 text-indigo-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                    />
+                  </svg>
+                </div>
+                <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                  {stats.unique_theatres?.toLocaleString() || 0}
+                </p>
+              </div>
+            )}
+            
             {/* Most Visited Theatres */}
             {stats.most_visited_theatres.length > 0 && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
@@ -515,23 +536,6 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* Most Seen Shows */}
-            {stats.most_seen_shows.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
-                </h3>
-                <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
-                  {stats.most_seen_shows.map((show, index) => (
-                    <span key={show.name}>
-                      {show.name}
-                      {index < stats.most_seen_shows.length - 1 && ', '}
-                    </span>
-                  ))}
-                </p>
               </div>
             )}
           </div>
