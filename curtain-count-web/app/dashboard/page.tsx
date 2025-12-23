@@ -32,6 +32,8 @@ export default function Dashboard() {
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
   const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
   const [classificationUniqueMode, setClassificationUniqueMode] = useState(false);
+  const [showTypeStats, setShowTypeStats] = useState<Array<{show_type: string; count: number}>>([]);
+  const [showTypeUniqueMode, setShowTypeUniqueMode] = useState(false);
   const [timeDetailedMode, setTimeDetailedMode] = useState(true);
   const [dayOfWeekStats, setDayOfWeekStats] = useState<Array<{day: string; count: number}>>([]);
 
@@ -70,6 +72,23 @@ export default function Dashboard() {
   useEffect(() => {
     if (!uploadId) return;
 
+    // Fetch show type stats
+    const fetchShowTypeStats = async (unique: boolean = false) => {
+      try {
+        const response = await fetch(`${API_URL}/show_type_stats/${uploadId}?unique=${unique}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch show type stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setShowTypeStats(data || []);
+      } catch (err) {
+        console.error('Error fetching show type stats:', err);
+        // Don't set error state for show type stats, just log it
+      }
+    };
+
     // Fetch classification stats
     const fetchClassificationStats = async (unique: boolean = false) => {
       try {
@@ -84,6 +103,8 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching classification stats:', err);
         // Don't set error state for classification stats, just log it
+      } finally {
+        fetchShowTypeStats(false);
       }
     };
 
@@ -528,78 +549,158 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Classification Stats Section */}
-        {classificationStats.length > 0 && (
-          <div className="mt-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Show Classifications
-              </h2>
-              <div className="flex items-center gap-3">
-                <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                  Including Repeats
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const newMode = !classificationUniqueMode;
-                    setClassificationUniqueMode(newMode);
-                    try {
-                      const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${newMode}`);
-                      if (response.ok) {
-                        const data = await response.json();
-                        setClassificationStats(data || []);
-                      }
-                    } catch (err) {
-                      console.error('Error fetching classification stats:', err);
-                    }
-                  }}
-                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                    classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
-                  }`}
-                  role="switch"
-                  aria-checked={classificationUniqueMode}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      classificationUniqueMode ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-                <span className={`text-sm font-medium ${classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                  Unique Shows
-                </span>
-              </div>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="space-y-4">
-                {classificationStats.map((item, index) => (
-                  <div
-                    key={item.classification}
-                    className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
-                  >
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900 flex items-center justify-center mr-4">
-                        <span className="text-purple-600 dark:text-purple-400 font-semibold text-sm">
-                          {index + 1}
-                        </span>
-                      </div>
-                      <span className="text-lg font-medium text-gray-900 dark:text-white">
-                        {item.classification}
-                      </span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
-                        {item.count}
-                      </span>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
-                        {item.count === 1 ? 'show' : 'shows'}
-                      </span>
-                    </div>
+        {/* Classification and Show Type Stats Section */}
+        {(classificationStats.length > 0 || showTypeStats.length > 0) && (
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Classification Stats */}
+            {classificationStats.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Show Classifications
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                      Including Repeats
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const newMode = !classificationUniqueMode;
+                        setClassificationUniqueMode(newMode);
+                        try {
+                          const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${newMode}`);
+                          if (response.ok) {
+                            const data = await response.json();
+                            setClassificationStats(data || []);
+                          }
+                        } catch (err) {
+                          console.error('Error fetching classification stats:', err);
+                        }
+                      }}
+                      className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                        classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                      }`}
+                      role="switch"
+                      aria-checked={classificationUniqueMode}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          classificationUniqueMode ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                    <span className={`text-sm font-medium ${classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                      Unique Shows
+                    </span>
                   </div>
-                ))}
+                </div>
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <div className="space-y-4">
+                    {classificationStats.map((item, index) => (
+                      <div
+                        key={item.classification}
+                        className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                      >
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900 flex items-center justify-center mr-4">
+                            <span className="text-purple-600 dark:text-purple-400 font-semibold text-sm">
+                              {index + 1}
+                            </span>
+                          </div>
+                          <span className="text-lg font-medium text-gray-900 dark:text-white">
+                            {item.classification}
+                          </span>
+                        </div>
+                        <div className="flex items-center">
+                          <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                            {item.count}
+                          </span>
+                          <span className="text-sm text-gray-500 dark:text-gray-400">
+                            {item.count === 1 ? 'show' : 'shows'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Show Type Stats */}
+            {showTypeStats.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    Show Types
+                  </h2>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-medium ${!showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                      Including Repeats
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const newMode = !showTypeUniqueMode;
+                        setShowTypeUniqueMode(newMode);
+                        try {
+                          const response = await fetch(`${API_URL}/show_type_stats/${uploadId}?unique=${newMode}`);
+                          if (response.ok) {
+                            const data = await response.json();
+                            setShowTypeStats(data || []);
+                          }
+                        } catch (err) {
+                          console.error('Error fetching show type stats:', err);
+                        }
+                      }}
+                      className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                        showTypeUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                      }`}
+                      role="switch"
+                      aria-checked={showTypeUniqueMode}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          showTypeUniqueMode ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                    <span className={`text-sm font-medium ${showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                      Unique Shows
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <div className="space-y-4">
+                    {showTypeStats.map((item, index) => (
+                      <div
+                        key={item.show_type}
+                        className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                      >
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center mr-4">
+                            <span className="text-green-600 dark:text-green-400 font-semibold text-sm">
+                              {index + 1}
+                            </span>
+                          </div>
+                          <span className="text-lg font-medium text-gray-900 dark:text-white">
+                            {item.show_type}
+                          </span>
+                        </div>
+                        <div className="flex items-center">
+                          <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                            {item.count}
+                          </span>
+                          <span className="text-sm text-gray-500 dark:text-gray-400">
+                            {item.count === 1 ? 'show' : 'shows'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

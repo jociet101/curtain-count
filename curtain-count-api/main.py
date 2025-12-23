@@ -25,6 +25,8 @@ FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat 
 
 VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
 
+VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'In concert', 'Concert', 'Dance']
+
 # class ShowEntry(BaseModel):
 #     show_name: str
 #     show_date: date
@@ -77,6 +79,15 @@ async def upload_csv(file: UploadFile = File(...)):
                     return {
                         "error": True,
                         "message": f"Invalid Classification value '{classification}' on row {row_num}. Valid values are: {', '.join(VALID_CLASSIFICATIONS)}.",
+                        "upload_id": None
+                    }
+                
+                # Validate Show Type
+                show_type = row.get("Show Type", "").strip()
+                if show_type and show_type not in VALID_SHOW_TYPES:
+                    return {
+                        "error": True,
+                        "message": f"Invalid Show Type value '{show_type}' on row {row_num}. Valid values are: {', '.join(VALID_SHOW_TYPES)}.",
                         "upload_id": None
                     }
                 
@@ -396,6 +407,46 @@ def classification_stats(upload_id: str, unique: bool = False):
         return classification_stats_list
     except Exception as e:
         print(f"[CLASSIFICATION_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
+@app.get("/show_type_stats/{upload_id}")
+def show_type_stats(upload_id: str, unique: bool = False):
+    try:
+        print(f"[SHOW_TYPE_STATS] Fetching show type stats for: {upload_id}, unique={unique}")
+        
+        if unique:
+            # Count unique shows by show type
+            result = conn.execute(f"""
+                SELECT 
+                    show_type,
+                    COUNT(DISTINCT show_name) as count
+                FROM {upload_id}
+                WHERE show_type IS NOT NULL AND show_type != ''
+                GROUP BY show_type
+                ORDER BY count DESC, show_type ASC
+            """).fetchall()
+        else:
+            # Count all shows (including repetitions) by show type
+            result = conn.execute(f"""
+                SELECT 
+                    show_type,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE show_type IS NOT NULL AND show_type != ''
+                GROUP BY show_type
+                ORDER BY count DESC, show_type ASC
+            """).fetchall()
+
+        # Convert to list of dictionaries
+        show_type_stats_list = [{"show_type": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[SHOW_TYPE_STATS] Found {len(show_type_stats_list)} unique show types")
+
+        return show_type_stats_list
+    except Exception as e:
+        print(f"[SHOW_TYPE_STATS] Error: {e}")
         import traceback
         traceback.print_exc()
         return []
