@@ -32,19 +32,25 @@ export default function Dashboard() {
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
   const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
   const [classificationUniqueMode, setClassificationUniqueMode] = useState(false);
+  const [timeDetailedMode, setTimeDetailedMode] = useState(true);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-  const formatMinutes = (minutes: number): string => {
-    if (minutes < 60) {
-      return `${minutes} min`;
+  const formatMinutes = (minutes: number, detailed: boolean = true): string => {
+    if (!detailed) {
+      return `${minutes.toLocaleString()} min`;
     }
-    const hours = Math.floor(minutes / 60);
+    
+    const days = Math.floor(minutes / (60 * 24));
+    const hours = Math.floor((minutes % (60 * 24)) / 60);
     const mins = minutes % 60;
-    if (mins === 0) {
-      return `${hours} hr`;
-    }
-    return `${hours} hr ${mins} min`;
+    
+    const parts: string[] = [];
+    if (days > 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'}`);
+    if (hours > 0) parts.push(`${hours} ${hours === 1 ? 'hr' : 'hrs'}`);
+    if (mins > 0 || parts.length === 0) parts.push(`${mins} ${mins === 1 ? 'min' : 'mins'}`);
+    
+    return parts.join(' ');
   };
 
   useEffect(() => {
@@ -390,22 +396,32 @@ export default function Dashboard() {
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
                   total time your butt was in a seat
                 </h3>
-                <svg
-                  className="h-8 w-8 text-pink-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`}>
+                    minutes
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTimeDetailedMode(!timeDetailedMode)}
+                    className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 ${
+                      timeDetailedMode ? 'bg-pink-600' : 'bg-gray-200 dark:bg-gray-600'
+                    }`}
+                    role="switch"
+                    aria-checked={timeDetailedMode}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        timeDetailedMode ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                  <span className={`text-xs font-medium ${timeDetailedMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    days
+                  </span>
+                </div>
               </div>
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
-                {stats.total_minutes ? formatMinutes(stats.total_minutes) : '0'}
+                {stats.total_minutes ? formatMinutes(stats.total_minutes, timeDetailedMode) : '0'}
               </p>
             </div>
           </div>
