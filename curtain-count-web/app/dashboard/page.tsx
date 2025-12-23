@@ -36,6 +36,11 @@ export default function Dashboard() {
   const [showTypeUniqueMode, setShowTypeUniqueMode] = useState(false);
   const [timeDetailedMode, setTimeDetailedMode] = useState(true);
   const [dayOfWeekStats, setDayOfWeekStats] = useState<Array<{day: string; count: number}>>([]);
+  const [seatSectionStats, setSeatSectionStats] = useState<Array<{seat_section: string; count: number}>>([]);
+  const [revivalStats, setRevivalStats] = useState<Array<{revival: string; count: number}>>([]);
+  const [cityStats, setCityStats] = useState<Array<{city: string; count: number}>>([]);
+  // const [availableYears, setAvailableYears] = useState<number[]>([]);
+  // const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -56,6 +61,55 @@ export default function Dashboard() {
     return parts.join(' ');
   };
 
+  // Pie chart helper function
+  const PieChart = ({ data, colors, size = 200 }: { data: Array<{label: string; count: number}>, colors: string[], size?: number }) => {
+    const total = data.reduce((sum, item) => sum + item.count, 0);
+    if (total === 0) return null;
+
+    let currentAngle = -90; // Start from top
+    const radius = size / 2;
+    const center = size / 2;
+
+    const slices = data.map((item, index) => {
+      const percentage = item.count / total;
+      const angle = percentage * 360;
+      const startAngle = currentAngle;
+      const endAngle = currentAngle + angle;
+      currentAngle = endAngle;
+
+      const x1 = center + radius * Math.cos((startAngle * Math.PI) / 180);
+      const y1 = center + radius * Math.sin((startAngle * Math.PI) / 180);
+      const x2 = center + radius * Math.cos((endAngle * Math.PI) / 180);
+      const y2 = center + radius * Math.sin((endAngle * Math.PI) / 180);
+      const largeArcFlag = angle > 180 ? 1 : 0;
+
+      return {
+        path: `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`,
+        color: colors[index % colors.length],
+        label: item.label,
+        count: item.count,
+        percentage: (percentage * 100).toFixed(1),
+      };
+    });
+
+    return (
+      <div className="flex items-center justify-center">
+        <svg width={size} height={size} className="transform -rotate-90">
+          {slices.map((slice, index) => (
+            <path
+              key={index}
+              d={slice.path}
+              fill={slice.color}
+              stroke="white"
+              strokeWidth="2"
+              className="transition-opacity hover:opacity-80"
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  };
+
   useEffect(() => {
     // Get upload_id from sessionStorage
     const storedUploadId = sessionStorage.getItem('upload_id');
@@ -72,6 +126,60 @@ export default function Dashboard() {
   useEffect(() => {
     if (!uploadId) return;
 
+    // Fetch seat section stats
+    const fetchSeatSectionStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/seat_section_stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch seat section stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setSeatSectionStats(data || []);
+      } catch (err) {
+        console.error('Error fetching seat section stats:', err);
+      } finally {
+        // next fetch method will go above this one and be called here.
+      }
+    };
+
+    // Fetch revival stats
+    const fetchRevivalStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/revival_stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch revival stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setRevivalStats(data || []);
+      } catch (err) {
+        console.error('Error fetching revival stats:', err);
+      } finally {
+        fetchSeatSectionStats();
+      }
+    };
+
+    // Fetch city stats
+    const fetchCityStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/city_stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch city stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setCityStats(data || []);
+      } catch (err) {
+        console.error('Error fetching city stats:', err);
+      } finally {
+        fetchRevivalStats();
+      }
+    };
+
     // Fetch show type stats
     const fetchShowTypeStats = async (unique: boolean = false) => {
       try {
@@ -86,6 +194,8 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching show type stats:', err);
         // Don't set error state for show type stats, just log it
+      } finally {
+        fetchCityStats();
       }
     };
 
@@ -164,7 +274,9 @@ export default function Dashboard() {
          fetchPeopleStats();
        }
      };
+
      fetchStats();
+  }, [uploadId, API_URL]);
 
     // TOTAL SHOWS
     // const fetchTotalShows = async () => {
@@ -228,7 +340,6 @@ export default function Dashboard() {
     //   }
     // };
     // fetchAvgPrice();
-  }, [uploadId, API_URL]);
 
   const handleBackToUpload = () => {
     // Clear the upload_id from sessionStorage
@@ -731,6 +842,123 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Seat Section Stats - Pie Chart */}
+        {seatSectionStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              seat section distribution
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col md:flex-row items-center justify-center gap-8">
+                <PieChart 
+                  data={seatSectionStats.map(item => ({ label: item.seat_section, count: item.count }))}
+                  colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4']}
+                  size={250}
+                />
+                <div className="space-y-2">
+                  {seatSectionStats.map((item, index) => {
+                    const total = seatSectionStats.reduce((sum, i) => sum + i.count, 0);
+                    const percentage = ((item.count / total) * 100).toFixed(1);
+                    const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'];
+                    return (
+                      <div key={item.seat_section} className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ backgroundColor: colors[index % colors.length] }}
+                        />
+                        <span className="text-sm font-medium text-gray-900 dark:text-white">
+                          {item.seat_section}
+                        </span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          ({item.count} - {percentage}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Revival Stats - Pie Chart */}
+        {revivalStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              revival distribution
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col md:flex-row items-center justify-center gap-8">
+                <PieChart 
+                  data={revivalStats.map(item => ({ label: item.revival, count: item.count }))}
+                  colors={['#10B981', '#EF4444']}
+                  size={250}
+                />
+                <div className="space-y-2">
+                  {revivalStats.map((item, index) => {
+                    const total = revivalStats.reduce((sum, i) => sum + i.count, 0);
+                    const percentage = ((item.count / total) * 100).toFixed(1);
+                    const colors = ['#10B981', '#EF4444'];
+                    return (
+                      <div key={item.revival} className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ backgroundColor: colors[index % colors.length] }}
+                        />
+                        <span className="text-sm font-medium text-gray-900 dark:text-white">
+                          {item.revival}
+                        </span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          ({item.count} - {percentage}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* City Stats - Pie Chart */}
+        {cityStats.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              city distribution
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col md:flex-row items-start justify-center gap-8">
+                <PieChart 
+                  data={cityStats.map(item => ({ label: item.city, count: item.count }))}
+                  colors={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1']}
+                  size={250}
+                />
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {cityStats.map((item, index) => {
+                    const total = cityStats.reduce((sum, i) => sum + i.count, 0);
+                    const percentage = ((item.count / total) * 100).toFixed(1);
+                    const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16', '#F97316', '#6366F1'];
+                    return (
+                      <div key={item.city} className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full flex-shrink-0" 
+                          style={{ backgroundColor: colors[index % colors.length] }}
+                        />
+                        <span className="text-sm font-medium text-gray-900 dark:text-white">
+                          {item.city}
+                        </span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          ({item.count} - {percentage}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         )}
 

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Query
 from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
 from pathlib import Path
@@ -26,6 +26,8 @@ FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat 
 VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
 
 VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'In concert', 'Concert', 'Dance']
+
+VALID_SEAT_SECTIONS = ['Box', 'Orchestra', 'Loge', 'Mezzanine', 'Balcony', 'Standing', 'Other']
 
 # class ShowEntry(BaseModel):
 #     show_name: str
@@ -90,6 +92,31 @@ async def upload_csv(file: UploadFile = File(...)):
                         "message": f"Invalid Show Type value '{show_type}' on row {row_num}. Valid values are: {', '.join(VALID_SHOW_TYPES)}.",
                         "upload_id": None
                     }
+                
+                # Validate and normalize Seat Section
+                seat_section = row.get("Seat Section", "").strip()
+                if seat_section:
+                    seat_section_lower = seat_section.lower()
+                    # Find which valid keyword is in the string (check in order, excluding "Other")
+                    normalized_section = None
+                    for keyword in VALID_SEAT_SECTIONS:
+                        if keyword.lower() in seat_section_lower:
+                            normalized_section = keyword
+                            break
+                    # If no valid keyword found, categorize as "Other"
+                    row["Seat Section"] = normalized_section if normalized_section else "Other"
+                
+                # Validate Revival column
+                revival = row.get("Revival", "").strip().lower()
+                if revival:
+                    # Accept Yes/No, True/False, or boolean values
+                    valid_revival_values = ['yes', 'no', 'true', 'false', '1', '0']
+                    if revival not in valid_revival_values:
+                        return {
+                            "error": True,
+                            "message": f"Invalid Revival value '{row.get('Revival', '')}' on row {row_num}. Valid values are: Yes, No, True, False, 1, 0.",
+                            "upload_id": None
+                        }
                 
                 # date parsing logic
                 date_str = row.get("Date", "")
@@ -542,6 +569,85 @@ def day_of_week_stats(upload_id: str):
         return complete_stats
     except Exception as e:
         print(f"[DAY_OF_WEEK_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
+@app.get("/seat_section_stats/{upload_id}")
+def seat_section_stats(upload_id: str):
+    try:
+        print(f"[SEAT_SECTION_STATS] Fetching seat section stats for: {upload_id}")
+        result = conn.execute(f"""
+            SELECT 
+                seat_section,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE seat_section IS NOT NULL AND seat_section != ''
+            GROUP BY seat_section
+            ORDER BY count DESC, seat_section ASC
+        """).fetchall()
+
+        seat_section_stats_list = [{"seat_section": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[SEAT_SECTION_STATS] Found {len(seat_section_stats_list)} seat sections")
+
+        return seat_section_stats_list
+    except Exception as e:
+        print(f"[SEAT_SECTION_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
+@app.get("/revival_stats/{upload_id}")
+def revival_stats(upload_id: str):
+    try:
+        print(f"[REVIVAL_STATS] Fetching revival stats for: {upload_id}")
+        result = conn.execute(f"""
+            SELECT 
+                CASE 
+                    WHEN is_revival = true THEN 'Yes'
+                    WHEN is_revival = false THEN 'No'
+                    ELSE 'Unknown'
+                END as revival_status,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE is_revival IS NOT NULL
+            GROUP BY revival_status
+            ORDER BY revival_status ASC
+        """).fetchall()
+
+        revival_stats_list = [{"revival": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[REVIVAL_STATS] Found {len(revival_stats_list)} revival statuses")
+
+        return revival_stats_list
+    except Exception as e:
+        print(f"[REVIVAL_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
+@app.get("/city_stats/{upload_id}")
+def city_stats(upload_id: str):
+    try:
+        print(f"[CITY_STATS] Fetching city stats for: {upload_id}")
+        result = conn.execute(f"""
+            SELECT 
+                city,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE city IS NOT NULL AND city != ''
+            GROUP BY city
+            ORDER BY count DESC, city ASC
+        """).fetchall()
+
+        city_stats_list = [{"city": str(row[0]), "count": int(row[1])} for row in result]
+        
+        print(f"[CITY_STATS] Found {len(city_stats_list)} cities")
+
+        return city_stats_list
+    except Exception as e:
+        print(f"[CITY_STATS] Error: {e}")
         import traceback
         traceback.print_exc()
         return []
