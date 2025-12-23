@@ -31,6 +31,7 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
   const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
+  const [classificationUniqueMode, setClassificationUniqueMode] = useState(false);
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -62,11 +63,10 @@ export default function Dashboard() {
   useEffect(() => {
     if (!uploadId) return;
 
-
     // Fetch classification stats
-    const fetchClassificationStats = async () => {
+    const fetchClassificationStats = async (unique: boolean = false) => {
       try {
-        const response = await fetch(`${API_URL}/classification_stats/${uploadId}`);
+        const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${unique}`);
         
         if (!response.ok) {
           throw new Error(`Failed to fetch classification stats: ${response.status}`);
@@ -94,9 +94,6 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching people stats:', err);
         // Don't set error state for people stats, just log it
-      } finally {
-        setLoading(false);
-        fetchClassificationStats();
       }
     };
 
@@ -116,6 +113,7 @@ export default function Dashboard() {
        } finally {
          setLoading(false);
          fetchPeopleStats();
+         fetchClassificationStats(false); // Start with including repetitions
        }
      };
      fetchStats();
@@ -503,9 +501,46 @@ export default function Dashboard() {
         {/* Classification Stats Section */}
         {classificationStats.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              Show Classifications
-            </h2>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                Show Classifications
+              </h2>
+              <div className="flex items-center gap-3">
+                <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                  Including Repetitions
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const newMode = !classificationUniqueMode;
+                    setClassificationUniqueMode(newMode);
+                    try {
+                      const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${newMode}`);
+                      if (response.ok) {
+                        const data = await response.json();
+                        setClassificationStats(data || []);
+                      }
+                    } catch (err) {
+                      console.error('Error fetching classification stats:', err);
+                    }
+                  }}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                    classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                  }`}
+                  role="switch"
+                  aria-checked={classificationUniqueMode}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      classificationUniqueMode ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <span className={`text-sm font-medium ${classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                  Unique Shows
+                </span>
+              </div>
+            </div>
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="space-y-4">
                 {classificationStats.map((item, index) => (

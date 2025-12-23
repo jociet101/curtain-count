@@ -361,19 +361,32 @@ def people_stats(upload_id: str):
         return []
 
 @app.get("/classification_stats/{upload_id}")
-def classification_stats(upload_id: str):
+def classification_stats(upload_id: str, unique: bool = False):
     try:
-        print(f"[CLASSIFICATION_STATS] Fetching classification stats for: {upload_id}")
-        # Count occurrences of each classification
-        result = conn.execute(f"""
-            SELECT 
-                classification,
-                COUNT(*) as count
-            FROM {upload_id}
-            WHERE classification IS NOT NULL AND classification != ''
-            GROUP BY classification
-            ORDER BY count DESC, classification ASC
-        """).fetchall()
+        print(f"[CLASSIFICATION_STATS] Fetching classification stats for: {upload_id}, unique={unique}")
+        
+        if unique:
+            # Count unique shows by classification
+            result = conn.execute(f"""
+                SELECT 
+                    classification,
+                    COUNT(DISTINCT show_name) as count
+                FROM {upload_id}
+                WHERE classification IS NOT NULL AND classification != ''
+                GROUP BY classification
+                ORDER BY count DESC, classification ASC
+            """).fetchall()
+        else:
+            # Count all shows (including repetitions) by classification
+            result = conn.execute(f"""
+                SELECT 
+                    classification,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE classification IS NOT NULL AND classification != ''
+                GROUP BY classification
+                ORDER BY count DESC, classification ASC
+            """).fetchall()
 
         # Convert to list of dictionaries
         classification_stats_list = [{"classification": str(row[0]), "count": int(row[1])} for row in result]
