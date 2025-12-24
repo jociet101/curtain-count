@@ -21,7 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat Section', 'Seat Number', 'Price Paid', 'Purchase Method', 'Revival', 'Classification', 'City']
+FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat Section', 'Seat Number', 'Price Paid', 'Ticket Type', 'Purchase Method', 'Revival', 'Classification', 'City']
 
 VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
 
@@ -29,20 +29,9 @@ VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'In concert', 'Concert', 'Dance
 
 VALID_SEAT_SECTIONS = ['Box', 'Orchestra', 'Loge', 'Mezzanine', 'Balcony', 'Standing', 'Other']
 
-# class ShowEntry(BaseModel):
-#     show_name: str
-#     show_date: date
-#     people: [str]
-#     length_minutes: int
-#     show_type: str
-#     theatre: str
-#     seat_section: str
-#     seat_number: str
-#     price_paid: float
-#     purchase_method: str
-#     is_revival: bool
-#     classification: str
-#     city: str
+VALID_TICKET_TYPES = ['Regular', 'Discount', 'Lottery', 'Rush']
+
+VALID_PURCHASE_METHODS = ['Website', 'Theatr', 'Todaytix', 'Telecharge', 'Lucky Seat', 'Box Office']
 
 @app.post("/upload")
 async def upload_csv(file: UploadFile = File(...)):
@@ -118,6 +107,24 @@ async def upload_csv(file: UploadFile = File(...)):
                             "upload_id": None
                         }
                 
+                # Validate Ticket Type
+                ticket_type = row.get("Ticket Type", "").strip()
+                if ticket_type and ticket_type not in VALID_TICKET_TYPES:
+                    return {
+                        "error": True,
+                        "message": f"Invalid Ticket Type value '{ticket_type}' on row {row_num}. Valid values are: {', '.join(VALID_TICKET_TYPES)}.",
+                        "upload_id": None
+                    }
+                
+                # Validate Purchase Method
+                purchase_method = row.get("Purchase Method", "").strip()
+                if purchase_method and purchase_method not in VALID_PURCHASE_METHODS:
+                    return {
+                        "error": True,
+                        "message": f"Invalid Purchase Method value '{purchase_method}' on row {row_num}. Valid values are: {', '.join(VALID_PURCHASE_METHODS)}.",
+                        "upload_id": None
+                    }
+                
                 # date parsing logic
                 date_str = row.get("Date", "")
                 try:
@@ -178,6 +185,7 @@ async def upload_csv(file: UploadFile = File(...)):
             "Seat Section" as seat_section,
             "Seat Number" as seat_number,
             CAST("Price Paid" AS DOUBLE) as price_paid,
+            "Ticket Type" as ticket_type,
             "Purchase Method" as purchase_method,
             CAST("Revival" AS BOOLEAN) as is_revival,
             "Classification" as classification,
