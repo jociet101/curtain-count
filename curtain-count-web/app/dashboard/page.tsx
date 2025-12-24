@@ -41,6 +41,7 @@ export default function Dashboard() {
   const [seatSectionStats, setSeatSectionStats] = useState<Array<{seat_section: string; count: number}>>([]);
   const [revivalStats, setRevivalStats] = useState<Array<{revival: string; count: number}>>([]);
   const [cityStats, setCityStats] = useState<Array<{city: string; count: number}>>([]);
+  const [rankedTicketPairs, setRankedTicketPairs] = useState<Array<{ticket_type: string; purchase_method: string; count: number}>>([]);
   // const [availableYears, setAvailableYears] = useState<number[]>([]);
   // const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
@@ -211,6 +212,24 @@ export default function Dashboard() {
       }
     };
 
+    // Fetch ranked ticket pairs
+    const fetchRankedTicketPairs = async () => {
+      try {
+        const response = await fetch(`${API_URL}/ranked_ticket_pairs/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch ranked ticket pairs: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setRankedTicketPairs(data || []);
+      } catch (err) {
+        console.error('Error fetching ranked ticket pairs:', err);
+      } finally {
+        fetchCityStats();
+      }
+    };
+
     // Fetch city stats
     const fetchCityStats = async () => {
       try {
@@ -244,7 +263,7 @@ export default function Dashboard() {
         console.error('Error fetching show type stats:', err);
         // Don't set error state for show type stats, just log it
       } finally {
-        fetchCityStats();
+        fetchRankedTicketPairs();
       }
     };
 
@@ -1062,6 +1081,54 @@ export default function Dashboard() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Ranked Ticket Pairs */}
+        {rankedTicketPairs.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              ranked ticket pairs
+            </h2>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Your most common combinations of ticket type and purchase method, ranked by frequency
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                {rankedTicketPairs.map((pair, index) => (
+                  <div
+                    key={`${pair.ticket_type}-${pair.purchase_method}`}
+                    className="aspect-square flex flex-col items-center justify-center p-4 rounded-lg border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg transition-all bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 relative group"
+                  >
+                    {/* Rank Badge */}
+                    <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-md">
+                      <span className="text-white font-bold text-xs">
+                        {index + 1}
+                      </span>
+                    </div>
+                    
+                    {/* Content */}
+                    <div className="flex flex-col items-center justify-center gap-2 w-full h-full">
+                      <div className="px-2 py-1 rounded-md bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 font-semibold text-xs text-center w-full">
+                        {pair.ticket_type}
+                      </div>
+                      <span className="text-gray-400 dark:text-gray-500 text-xs">×</span>
+                      <div className="px-2 py-1 rounded-md bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 font-semibold text-xs text-center w-full">
+                        {pair.purchase_method}
+                      </div>
+                      <div className="mt-2 flex flex-col items-center">
+                        <span className="text-xl font-bold text-gray-900 dark:text-white">
+                          {pair.count}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          {pair.count === 1 ? 'time' : 'times'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

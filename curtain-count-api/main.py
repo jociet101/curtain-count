@@ -674,3 +674,38 @@ def city_stats(upload_id: str):
         import traceback
         traceback.print_exc()
         return []
+
+@app.get("/ranked_ticket_pairs/{upload_id}")
+def ranked_ticket_pairs(upload_id: str):
+    try:
+        print(f"[RANKED_TICKET_PAIRS] Fetching ranked ticket pairs for: {upload_id}")
+        result = conn.execute(f"""
+            SELECT 
+                ticket_type,
+                purchase_method,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE ticket_type IS NOT NULL AND ticket_type != ''
+                AND purchase_method IS NOT NULL AND purchase_method != ''
+            GROUP BY ticket_type, purchase_method
+            ORDER BY count DESC, ticket_type ASC, purchase_method ASC
+        """).fetchall()
+
+        # Convert to list of dictionaries
+        ranked_pairs = [
+            {
+                "ticket_type": str(row[0]), 
+                "purchase_method": str(row[1]), 
+                "count": int(row[2])
+            } 
+            for row in result
+        ]
+        
+        print(f"[RANKED_TICKET_PAIRS] Found {len(ranked_pairs)} ticket pairs")
+
+        return ranked_pairs
+    except Exception as e:
+        print(f"[RANKED_TICKET_PAIRS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
