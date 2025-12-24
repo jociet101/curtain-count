@@ -143,7 +143,7 @@ async def upload_csv(file: UploadFile = File(...)):
     print(f"[UPLOAD] Saved uploaded CSV to: {csv_path}")
 
     print(f"[UPLOAD] Will ingest to DuckDB table: {table_name}")
-    
+
     # Ingest CSV into DuckDB
     conn.execute(f"""
         CREATE TABLE {table_name} AS
@@ -454,9 +454,16 @@ def people_stats(upload_id: str):
         return []
 
 @app.get("/classification_stats/{upload_id}")
-def classification_stats(upload_id: str, unique: bool = False):
+def classification_stats(upload_id: str, unique: bool = False, show_type_filter: str = Query("All")):
     try:
-        print(f"[CLASSIFICATION_STATS] Fetching classification stats for: {upload_id}, unique={unique}")
+        print(f"[CLASSIFICATION_STATS] Fetching classification stats for: {upload_id}, unique={unique}, show_type_filter={show_type_filter}")
+        
+        # Build show_type filter clause
+        show_type_clause = ""
+        if show_type_filter and show_type_filter != "All":
+            # Escape single quotes to prevent SQL injection
+            escaped_filter = show_type_filter.replace("'", "''")
+            show_type_clause = f"AND show_type = '{escaped_filter}'"
         
         if unique:
             # Count unique shows by classification
@@ -465,7 +472,7 @@ def classification_stats(upload_id: str, unique: bool = False):
                     classification,
                     COUNT(DISTINCT show_name) as count
                 FROM {upload_id}
-                WHERE classification IS NOT NULL AND classification != ''
+                WHERE classification IS NOT NULL AND classification != '' {show_type_clause}
                 GROUP BY classification
                 ORDER BY count DESC, classification ASC
             """).fetchall()
@@ -476,7 +483,7 @@ def classification_stats(upload_id: str, unique: bool = False):
                     classification,
                     COUNT(*) as count
                 FROM {upload_id}
-                WHERE classification IS NOT NULL AND classification != ''
+                WHERE classification IS NOT NULL AND classification != '' {show_type_clause}
                 GROUP BY classification
                 ORDER BY count DESC, classification ASC
             """).fetchall()
@@ -599,11 +606,19 @@ def seat_section_stats(upload_id: str):
         return []
 
 @app.get("/revival_stats/{upload_id}")
-def revival_stats(upload_id: str):
+def revival_stats(upload_id: str, show_type_filter: str = Query("All")):
     try:
-        print(f"[REVIVAL_STATS] Fetching revival stats for: {upload_id}")
+        print(f"[REVIVAL_STATS] Fetching revival stats for: {upload_id}, show_type_filter={show_type_filter}")
+        
+        # Build show_type filter clause
+        show_type_clause = ""
+        if show_type_filter and show_type_filter != "All":
+            # Escape single quotes to prevent SQL injection
+            escaped_filter = show_type_filter.replace("'", "''")
+            show_type_clause = f"AND show_type = '{escaped_filter}'"
+
         result = conn.execute(f"""
-            SELECT 
+            SELECT
                 CASE 
                     WHEN is_revival = true THEN 'Yes'
                     WHEN is_revival = false THEN 'No'
@@ -611,7 +626,7 @@ def revival_stats(upload_id: str):
                 END as revival_status,
                 COUNT(*) as count
             FROM {upload_id}
-            WHERE is_revival IS NOT NULL
+            WHERE is_revival IS NOT NULL {show_type_clause}
             GROUP BY revival_status
             ORDER BY revival_status ASC
         """).fetchall()

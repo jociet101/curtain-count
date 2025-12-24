@@ -32,8 +32,10 @@ export default function Dashboard() {
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
   const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
   const [classificationUniqueMode, setClassificationUniqueMode] = useState(false);
+  const [classificationShowTypeFilter, setClassificationShowTypeFilter] = useState<string>('All');
   const [showTypeStats, setShowTypeStats] = useState<Array<{show_type: string; count: number}>>([]);
   const [showTypeUniqueMode, setShowTypeUniqueMode] = useState(false);
+  const [revivalShowTypeFilter, setRevivalShowTypeFilter] = useState<string>('All');
   const [timeDetailedMode, setTimeDetailedMode] = useState(true);
   const [dayOfWeekStats, setDayOfWeekStats] = useState<Array<{day: string; count: number}>>([]);
   const [seatSectionStats, setSeatSectionStats] = useState<Array<{seat_section: string; count: number}>>([]);
@@ -123,6 +125,52 @@ export default function Dashboard() {
     setUploadId(storedUploadId);
   }, []);
 
+  // Fetch revival stats when filter changes
+  useEffect(() => {
+    if (!uploadId) return;
+    
+    const fetchRevivalStats = async (showTypeFilter: string = 'All') => {
+      try {
+        const filterParam = showTypeFilter !== 'All' ? `?show_type_filter=${showTypeFilter}` : '';
+        const response = await fetch(`${API_URL}/revival_stats/${uploadId}${filterParam}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch revival stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setRevivalStats(data || []);
+      } catch (err) {
+        console.error('Error fetching revival stats:', err);
+      }
+    };
+
+    fetchRevivalStats(revivalShowTypeFilter);
+  }, [uploadId, revivalShowTypeFilter, API_URL]);
+
+  // Fetch classification stats when filter or mode changes
+  useEffect(() => {
+    if (!uploadId) return;
+    
+    const fetchClassificationStats = async (unique: boolean = false, showTypeFilter: string = 'All') => {
+      try {
+        const filterParam = showTypeFilter !== 'All' ? `&show_type_filter=${showTypeFilter}` : '';
+        const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${unique}${filterParam}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch classification stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setClassificationStats(data || []);
+      } catch (err) {
+        console.error('Error fetching classification stats:', err);
+      }
+    };
+
+    fetchClassificationStats(classificationUniqueMode, classificationShowTypeFilter);
+  }, [uploadId, classificationUniqueMode, classificationShowTypeFilter, API_URL]);
+
   useEffect(() => {
     if (!uploadId) return;
 
@@ -144,10 +192,11 @@ export default function Dashboard() {
       }
     };
 
-    // Fetch revival stats
-    const fetchRevivalStats = async () => {
+    // Fetch revival stats (initial load only - filter changes handled by separate useEffect)
+    const fetchRevivalStats = async (showTypeFilter: string = 'All') => {
       try {
-        const response = await fetch(`${API_URL}/revival_stats/${uploadId}`);
+        const filterParam = showTypeFilter !== 'All' ? `?show_type_filter=${showTypeFilter}` : '';
+        const response = await fetch(`${API_URL}/revival_stats/${uploadId}${filterParam}`);
         
         if (!response.ok) {
           throw new Error(`Failed to fetch revival stats: ${response.status}`);
@@ -176,7 +225,7 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching city stats:', err);
       } finally {
-        fetchRevivalStats();
+        fetchRevivalStats('All');
       }
     };
 
@@ -199,10 +248,11 @@ export default function Dashboard() {
       }
     };
 
-    // Fetch classification stats
-    const fetchClassificationStats = async (unique: boolean = false) => {
+    // Fetch classification stats (initial load only - filter changes handled by separate useEffect)
+    const fetchClassificationStats = async (unique: boolean = false, showTypeFilter: string = 'All') => {
       try {
-        const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${unique}`);
+        const filterParam = showTypeFilter !== 'All' ? `&show_type_filter=${showTypeFilter}` : '';
+        const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${unique}${filterParam}`);
         
         if (!response.ok) {
           throw new Error(`Failed to fetch classification stats: ${response.status}`);
@@ -233,7 +283,7 @@ export default function Dashboard() {
         console.error('Error fetching day of week stats:', err);
         // Don't set error state for day of week stats, just log it
       } finally {
-        fetchClassificationStats(false);
+        fetchClassificationStats(false, 'All');
       }
     };
 
@@ -701,24 +751,21 @@ export default function Dashboard() {
                     basic or niche?
                   </h2>
                   <div className="flex items-center gap-3">
+                    <select
+                      value={classificationShowTypeFilter}
+                      onChange={(e) => setClassificationShowTypeFilter(e.target.value)}
+                      className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm px-3 py-1"
+                    >
+                      <option value="All">All</option>
+                      <option value="Play">Plays</option>
+                      <option value="Musical">Musicals</option>
+                    </select>
                     <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
                       Including Repeats
                     </span>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const newMode = !classificationUniqueMode;
-                        setClassificationUniqueMode(newMode);
-                        try {
-                          const response = await fetch(`${API_URL}/classification_stats/${uploadId}?unique=${newMode}`);
-                          if (response.ok) {
-                            const data = await response.json();
-                            setClassificationStats(data || []);
-                          }
-                        } catch (err) {
-                          console.error('Error fetching classification stats:', err);
-                        }
-                      }}
+                      onClick={() => setClassificationUniqueMode(!classificationUniqueMode)}
                       className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                         classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
                       }`}
@@ -889,9 +936,20 @@ export default function Dashboard() {
               {/* Revival Stats - Pie Chart */}
               {revivalStats.length > 0 && (
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 text-center">
-                    is it a revival?
-                  </h3>
+                  <div className="flex items-center justify-center mb-4">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mr-3">
+                      is it a revival?
+                    </h3>
+                    <select
+                      value={revivalShowTypeFilter}
+                      onChange={(e) => setRevivalShowTypeFilter(e.target.value)}
+                      className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-xs px-2 py-1"
+                    >
+                      <option value="All">All</option>
+                      <option value="Play">Plays</option>
+                      <option value="Musical">Musicals</option>
+                    </select>
+                  </div>
                   <div className="flex flex-col items-center justify-center gap-4">
                     <PieChart 
                       data={revivalStats.map(item => ({ label: item.revival, count: item.count }))}
