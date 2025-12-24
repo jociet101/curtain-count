@@ -25,7 +25,7 @@ FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat 
 
 VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
 
-VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'In concert', 'Concert', 'Dance']
+VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'Concert', 'Dance']
 
 VALID_SEAT_SECTIONS = ['Box', 'Orchestra', 'Loge', 'Mezzanine', 'Balcony', 'Standing', 'Other']
 
