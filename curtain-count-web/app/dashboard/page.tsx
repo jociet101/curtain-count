@@ -702,41 +702,86 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* People Stats Section */}
-        {peopleStats.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              your theatre besties
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="space-y-4">
-                {peopleStats.slice(0, 5).map((person, index) => (
-                  <div
-                    key={person.name}
-                    className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
-                  >
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
-                        <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
-                          {index + 1}
-                        </span>
+        {/* People Stats and Day of Week Stats - Side by Side */}
+        {(peopleStats.length > 0 || dayOfWeekStats.length > 0) && (
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* People Stats Section */}
+            {peopleStats.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                  your theatre besties
+                </h2>
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <div className="space-y-4">
+                    {peopleStats.slice(0, 5).map((person, index) => (
+                      <div
+                        key={person.name}
+                        className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                      >
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
+                            <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                              {index + 1}
+                            </span>
+                          </div>
+                          <span className="text-lg font-medium text-gray-900 dark:text-white">
+                            {person.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center">
+                          <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                            {person.count}
+                          </span>
+                          <span className="text-sm text-gray-500 dark:text-gray-400">
+                            {person.count === 1 ? 'show' : 'shows'}
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-lg font-medium text-gray-900 dark:text-white">
-                        {person.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
-                        {person.count}
-                      </span>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
-                        {person.count === 1 ? 'show' : 'shows'}
-                      </span>
-                    </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Day of Week Stats Section */}
+            {dayOfWeekStats.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                  your theatre going by day of the week
+                </h2>
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <div className="flex items-end justify-between gap-2" style={{ height: '256px' }}>
+                    {dayOfWeekStats.map((item) => {
+                      const maxCount = Math.max(...dayOfWeekStats.map(d => d.count), 1);
+                      const percentage = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
+                      const barHeight = `${percentage}%`;
+                      
+                      return (
+                        <div key={item.day} className="flex-1 flex flex-col items-center justify-end gap-2 h-full">
+                          <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
+                            <div 
+                              className="w-full bg-blue-600 dark:bg-blue-500 rounded-t transition-all duration-500"
+                              style={{ 
+                                height: barHeight,
+                                minHeight: item.count > 0 ? '4px' : '0px'
+                              }}
+                            />
+                          </div>
+                          <div className="text-center mt-2">
+                            <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                              {item.count}
+                            </div>
+                            <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                              {item.day.substring(0, 3)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1021,45 +1066,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Day of Week Stats Section */}
-        {dayOfWeekStats.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-              your show going day of week distribution
-            </h2>
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-end justify-between gap-2" style={{ height: '256px' }}>
-                {dayOfWeekStats.map((item) => {
-                  const maxCount = Math.max(...dayOfWeekStats.map(d => d.count), 1);
-                  const percentage = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
-                  const barHeight = `${percentage}%`;
-                  
-                  return (
-                    <div key={item.day} className="flex-1 flex flex-col items-center justify-end gap-2 h-full">
-                      <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
-                        <div 
-                          className="w-full bg-blue-600 dark:bg-blue-500 rounded-t transition-all duration-500"
-                          style={{ 
-                            height: barHeight,
-                            minHeight: item.count > 0 ? '4px' : '0px'
-                          }}
-                        />
-                      </div>
-                      <div className="text-center mt-2">
-                        <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                          {item.count}
-                        </div>
-                        <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                          {item.day.substring(0, 3)}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="mt-8">
           <button
