@@ -245,6 +245,25 @@ def stats(upload_id: str):
             FROM {upload_id}
         """).fetchall()[0]
 
+        # Count unique people (split comma-separated names)
+        unique_people_result = conn.execute(f"""
+            WITH split_people AS (
+                SELECT 
+                    unnest(string_split(people, ',')) as name
+                FROM {upload_id}
+                WHERE people IS NOT NULL AND people != ''
+            ),
+            trimmed_names AS (
+                SELECT DISTINCT trim(name) as name
+                FROM split_people
+                WHERE trim(name) != '' AND name IS NOT NULL
+            )
+            SELECT COUNT(*) as unique_people_count
+            FROM trimmed_names
+        """).fetchone()
+        
+        unique_people = unique_people_result[0] if unique_people_result and unique_people_result[0] else 0
+
         print(f"[STATS] Basic stats: {basic_stats}")
 
         # Get theatres visited most frequently (including ties)
@@ -350,6 +369,7 @@ def stats(upload_id: str):
             "unique_shows": basic_stats[3] if basic_stats[3] else 0,
             "unique_theatres": basic_stats[4] if basic_stats[4] else 0,
             "total_minutes": int(basic_stats[5]) if basic_stats[5] else 0,
+            "unique_people": int(unique_people),
             "most_visited_theatres": most_visited_theatres,
             "most_seen_shows": most_seen_shows,
             "most_unique_shows_theatres": most_unique_shows_theatres,
@@ -364,6 +384,7 @@ def stats(upload_id: str):
             "unique_shows": 0,
             "unique_theatres": 0,
             "total_minutes": 0,
+            "unique_people": 0,
             "most_visited_theatres": [],
             "most_seen_shows": [],
             "most_unique_shows_theatres": [],

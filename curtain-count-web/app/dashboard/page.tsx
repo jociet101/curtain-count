@@ -10,6 +10,7 @@ interface Stats {
   unique_shows: number;
   unique_theatres: number;
   total_minutes: number;
+  unique_people: number;
   most_visited_theatres: Array<{name: string; count: number; shows: Array<string>}>;
   most_seen_shows: Array<{name: string; count: number}>;
   most_unique_shows_theatres: Array<{name: string; count: number; shows: Array<string>}>;
@@ -638,6 +639,30 @@ export default function Dashboard() {
               </p>)} */}
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 ${stats.avg_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
+                  unique people you brought
+                </h3>
+                <svg
+                  className="h-8 w-8 text-pink-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+              </div>
+              <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {stats.unique_people?.toLocaleString() || 0}
               </p>
             </div>
           </div>
