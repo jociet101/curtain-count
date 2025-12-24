@@ -674,3 +674,123 @@ def city_stats(upload_id: str):
         import traceback
         traceback.print_exc()
         return []
+
+@app.get("/ticket_purchase_flow/{upload_id}")
+def ticket_purchase_flow(upload_id: str, reverse: bool = Query(False)):
+    try:
+        print(f"[TICKET_PURCHASE_FLOW] Fetching flow data for: {upload_id}, reverse={reverse}")
+        
+        # Debug: Check what data exists
+        debug_query = conn.execute(f"""
+            SELECT 
+                COUNT(*) as total_rows,
+                COUNT(CASE WHEN ticket_type IS NOT NULL AND ticket_type != '' THEN 1 END) as ticket_type_count,
+                COUNT(CASE WHEN purchase_method IS NOT NULL AND purchase_method != '' THEN 1 END) as purchase_method_count,
+                COUNT(CASE WHEN ticket_type IS NOT NULL AND ticket_type != '' AND purchase_method IS NOT NULL AND purchase_method != '' THEN 1 END) as both_count
+            FROM {upload_id}
+        """).fetchone()
+        print(f"[TICKET_PURCHASE_FLOW] Debug - Total rows: {debug_query[0]}, Ticket Type filled: {debug_query[1]}, Purchase Method filled: {debug_query[2]}, Both filled: {debug_query[3]}")
+        
+        # Debug: Check sample data
+        sample_data = conn.execute(f"""
+            SELECT ticket_type, purchase_method
+            FROM {upload_id}
+            LIMIT 5
+        """).fetchall()
+        print(f"[TICKET_PURCHASE_FLOW] Sample data: {sample_data}")
+        
+        # Debug: Check distinct values
+        distinct_ticket_types = conn.execute(f"""
+            SELECT DISTINCT ticket_type
+            FROM {upload_id}
+        """).fetchall()
+        print(f"[TICKET_PURCHASE_FLOW] Distinct ticket_types: {distinct_ticket_types}")
+        
+        distinct_purchase_methods = conn.execute(f"""
+            SELECT DISTINCT purchase_method
+            FROM {upload_id}
+        """).fetchall()
+        print(f"[TICKET_PURCHASE_FLOW] Distinct purchase_methods: {distinct_purchase_methods}")
+        
+        if reverse:
+            # Flow: Purchase Method → Ticket Type
+            result = conn.execute(f"""
+                SELECT 
+                    purchase_method,
+                    ticket_type,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE ticket_type IS NOT NULL AND ticket_type != '' 
+                  AND purchase_method IS NOT NULL AND purchase_method != ''
+                GROUP BY purchase_method, ticket_type
+                ORDER BY purchase_method ASC, count DESC
+            """).fetchall()
+            
+            print(f"[TICKET_PURCHASE_FLOW] Query result (reverse=True): {result}")
+            
+            # Transform data for Sankey diagram
+            links = []
+            source_nodes = set()
+            target_nodes = set()
+            
+            for row in result:
+                source = str(row[0])  # purchase_method
+                target = str(row[1])  # ticket_type
+                value = int(row[2])
+                source_nodes.add(source)
+                target_nodes.add(target)
+                links.append({
+                    "source": source,
+                    "target": target,
+                    "value": value
+                })
+            
+            nodes = list(source_nodes) + list(target_nodes)
+        else:
+            # Flow: Ticket Type → Purchase Method
+            result = conn.execute(f"""
+                SELECT 
+                    ticket_type,
+                    purchase_method,
+                    COUNT(*) as count
+                FROM {upload_id}
+                WHERE ticket_type IS NOT NULL AND ticket_type != '' 
+                  AND purchase_method IS NOT NULL AND purchase_method != ''
+                GROUP BY ticket_type, purchase_method
+                ORDER BY ticket_type ASC, count DESC
+            """).fetchall()
+            
+            print(f"[TICKET_PURCHASE_FLOW] Query result (reverse=False): {result}")
+            
+            # Transform data for Sankey diagram
+            links = []
+            source_nodes = set()
+            target_nodes = set()
+            
+            for row in result:
+                source = str(row[0])  # ticket_type
+                target = str(row[1])  # purchase_method
+                value = int(row[2])
+                source_nodes.add(source)
+                target_nodes.add(target)
+                links.append({
+                    "source": source,
+                    "target": target,
+                    "value": value
+                })
+            
+            nodes = list(source_nodes) + list(target_nodes)
+
+        print(f"[TICKET_PURCHASE_FLOW] Found {len(nodes)} nodes and {len(links)} links")
+        print(f"[TICKET_PURCHASE_FLOW] Nodes: {nodes}")
+        print(f"[TICKET_PURCHASE_FLOW] Links: {links}")
+        
+        return {
+            "nodes": nodes,
+            "links": links
+        }
+    except Exception as e:
+        print(f"[TICKET_PURCHASE_FLOW] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"nodes": [], "links": []}

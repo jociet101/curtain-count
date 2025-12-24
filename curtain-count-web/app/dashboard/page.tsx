@@ -41,6 +41,8 @@ export default function Dashboard() {
   const [seatSectionStats, setSeatSectionStats] = useState<Array<{seat_section: string; count: number}>>([]);
   const [revivalStats, setRevivalStats] = useState<Array<{revival: string; count: number}>>([]);
   const [cityStats, setCityStats] = useState<Array<{city: string; count: number}>>([]);
+  const [flowData, setFlowData] = useState<{nodes: string[], links: Array<{source: string; target: string; value: number}>} | null>(null);
+  const [flowReverse, setFlowReverse] = useState(false);
   // const [availableYears, setAvailableYears] = useState<number[]>([]);
   // const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
@@ -61,6 +63,186 @@ export default function Dashboard() {
     if (mins > 0 || parts.length === 0) parts.push(`${mins} ${mins === 1 ? 'min' : 'mins'}`);
     
     return parts.join(' ');
+  };
+
+  // Sankey diagram component (simplified flow visualization)
+  const SankeyDiagram = ({ data, reverse }: { data: {nodes: string[], links: Array<{source: string; target: string; value: number}>} | null, reverse: boolean }) => {
+    if (!data || data.links.length === 0) return <div className="text-center text-gray-500 dark:text-gray-400 py-8">No data available</div>;
+
+    const width = 900;
+    const height = 600;
+    const nodeWidth = 140;
+    const margin = { top: 40, right: 40, bottom: 40, left: 40 };
+
+    // Separate source and target nodes
+    const sourceNodes = Array.from(new Set(data.links.map(l => l.source)));
+    const targetNodes = Array.from(new Set(data.links.map(l => l.target)));
+
+    // Calculate totals for each node
+    const sourceTotals: {[key: string]: number} = {};
+    const targetTotals: {[key: string]: number} = {};
+    
+    data.links.forEach(link => {
+      sourceTotals[link.source] = (sourceTotals[link.source] || 0) + link.value;
+      targetTotals[link.target] = (targetTotals[link.target] || 0) + link.value;
+    });
+
+    const totalValue = data.links.reduce((sum, link) => sum + link.value, 0);
+    const availableHeight = height - margin.top - margin.bottom;
+
+    // Calculate node positions
+    const sourceX = margin.left;
+    const targetX = width - margin.right - nodeWidth;
+    
+    let sourceYAccumulator = margin.top;
+    const sourcePositions: {[key: string]: {y: number, height: number}} = {};
+    sourceNodes.forEach((node) => {
+      const nodeTotal = sourceTotals[node];
+      const nodeHeight = Math.max(30, (nodeTotal / totalValue) * availableHeight);
+      sourcePositions[node] = { y: sourceYAccumulator, height: nodeHeight };
+      sourceYAccumulator += nodeHeight + 10;
+    });
+
+    let targetYAccumulator = margin.top;
+    const targetPositions: {[key: string]: {y: number, height: number}} = {};
+    targetNodes.forEach((node) => {
+      const nodeTotal = targetTotals[node];
+      const nodeHeight = Math.max(30, (nodeTotal / totalValue) * availableHeight);
+      targetPositions[node] = { y: targetYAccumulator, height: nodeHeight };
+      targetYAccumulator += nodeHeight + 10;
+    });
+
+    // Colors for flows
+    const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
+
+    // Helper to create curved path
+    const createCurvedPath = (sx: number, sy: number, sh: number, tx: number, ty: number, th: number, value: number) => {
+      const sourceCenterY = sy + sh / 2;
+      const targetCenterY = ty + th / 2;
+      const linkHeight = Math.max(3, (value / totalValue) * Math.min(sh, th));
+      const linkTop = sourceCenterY - linkHeight / 2;
+      const linkBottom = sourceCenterY + linkHeight / 2;
+      
+      const controlX1 = sx + nodeWidth + (tx - sx - nodeWidth) / 3;
+      const controlX2 = sx + nodeWidth + 2 * (tx - sx - nodeWidth) / 3;
+      
+      return `M ${sx + nodeWidth} ${linkTop}
+              C ${controlX1} ${linkTop}, ${controlX2} ${targetCenterY - linkHeight / 2}, ${tx} ${targetCenterY - linkHeight / 2}
+              L ${tx} ${targetCenterY + linkHeight / 2}
+              C ${controlX2} ${targetCenterY + linkHeight / 2}, ${controlX1} ${linkBottom}, ${sx + nodeWidth} ${linkBottom}
+              Z`;
+    };
+
+    return (
+      <div className="overflow-x-auto bg-white dark:bg-gray-800 rounded-lg p-4">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+          {/* Draw links (flows) - draw from back to front */}
+          {data.links
+            .sort((a, b) => a.value - b.value)
+            .map((link, idx) => {
+              const sourcePos = sourcePositions[link.source];
+              const targetPos = targetPositions[link.target];
+              if (!sourcePos || !targetPos) return null;
+              
+              return (
+                <path
+                  key={`link-${idx}`}
+                  d={createCurvedPath(sourceX, sourcePos.y, sourcePos.height, targetX, targetPos.y, targetPos.height, link.value)}
+                  fill={colors[idx % colors.length]}
+                  opacity="0.6"
+                  className="hover:opacity-100 transition-opacity"
+                />
+              );
+            })}
+          
+          {/* Draw source nodes */}
+          {sourceNodes.map((node, idx) => {
+            const pos = sourcePositions[node];
+            if (!pos) return null;
+            return (
+              <g key={`source-${node}`}>
+                <rect
+                  x={sourceX}
+                  y={pos.y}
+                  width={nodeWidth}
+                  height={pos.height}
+                  fill={colors[idx % colors.length]}
+                  rx="4"
+                  className="hover:opacity-90 transition-opacity"
+                />
+                <text
+                  x={sourceX + nodeWidth / 2}
+                  y={pos.y + pos.height / 2}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="white"
+                  fontSize="13"
+                  fontWeight="600"
+                  className="pointer-events-none"
+                >
+                  {node}
+                </text>
+                <text
+                  x={sourceX + nodeWidth / 2}
+                  y={pos.y + pos.height / 2 + 16}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="white"
+                  fontSize="11"
+                  opacity="0.9"
+                  className="pointer-events-none"
+                >
+                  {sourceTotals[node]}
+                </text>
+              </g>
+            );
+          })}
+          
+          {/* Draw target nodes */}
+          {targetNodes.map((node, idx) => {
+            const pos = targetPositions[node];
+            if (!pos) return null;
+            return (
+              <g key={`target-${node}`}>
+                <rect
+                  x={targetX}
+                  y={pos.y}
+                  width={nodeWidth}
+                  height={pos.height}
+                  fill={colors[(idx + sourceNodes.length) % colors.length]}
+                  rx="4"
+                  className="hover:opacity-90 transition-opacity"
+                />
+                <text
+                  x={targetX + nodeWidth / 2}
+                  y={pos.y + pos.height / 2}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="white"
+                  fontSize="13"
+                  fontWeight="600"
+                  className="pointer-events-none"
+                >
+                  {node}
+                </text>
+                <text
+                  x={targetX + nodeWidth / 2}
+                  y={pos.y + pos.height / 2 + 16}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill="white"
+                  fontSize="11"
+                  opacity="0.9"
+                  className="pointer-events-none"
+                >
+                  {targetTotals[node]}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
   };
 
   // Pie chart helper function
@@ -170,6 +352,30 @@ export default function Dashboard() {
 
     fetchClassificationStats(classificationUniqueMode, classificationShowTypeFilter);
   }, [uploadId, classificationUniqueMode, classificationShowTypeFilter, API_URL]);
+
+  // Fetch ticket purchase flow data when filter changes
+  useEffect(() => {
+    if (!uploadId) return;
+    
+    const fetchTicketPurchaseFlow = async () => {
+      console.log('fetching ticket purchase flow', flowReverse);
+      
+      try {
+        const response = await fetch(`${API_URL}/ticket_purchase_flow/${uploadId}?reverse=${flowReverse}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch ticket purchase flow: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setFlowData(data);
+      } catch (err) {
+        console.error('Error fetching ticket purchase flow:', err);
+      }
+    };
+
+    fetchTicketPurchaseFlow();
+  }, [uploadId, flowReverse, API_URL]);
 
   useEffect(() => {
     if (!uploadId) return;
@@ -1066,6 +1272,42 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Ticket Purchase Flow - Sankey Diagram */}
+        {flowData && flowData.links.length > 0 && (
+          <div className="mt-12">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                ticket purchase flow
+              </h2>
+              <div className="flex items-center gap-3">
+                <span className={`text-sm font-medium ${!flowReverse ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                  {flowReverse ? 'Purchase Method' : 'Ticket Type'} → {flowReverse ? 'Ticket Type' : 'Purchase Method'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFlowReverse(!flowReverse)}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                    flowReverse ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                  }`}
+                  role="switch"
+                  aria-checked={flowReverse}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      flowReverse ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <span className={`text-sm font-medium ${flowReverse ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                  {flowReverse ? 'Ticket Type' : 'Purchase Method'} → {flowReverse ? 'Purchase Method' : 'Ticket Type'}
+                </span>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              <SankeyDiagram data={flowData} reverse={flowReverse} />
+            </div>
+          </div>
+        )}
 
         <div className="mt-8">
           <button
