@@ -730,3 +730,40 @@ def ranked_ticket_pairs(upload_id: str):
         import traceback
         traceback.print_exc()
         return []
+
+@app.get("/monthly_stats/{upload_id}")
+def monthly_stats(upload_id: str):
+    try:
+        print(f"[MONTHLY_STATS] Fetching monthly stats for: {upload_id}")
+        # Get month-by-month distribution
+        # Format: YYYY-MM for proper chronological ordering
+        result = conn.execute(f"""
+            SELECT 
+                EXTRACT(YEAR FROM show_date) as year,
+                EXTRACT(MONTH FROM show_date) as month,
+                COUNT(*) as count
+            FROM {upload_id}
+            WHERE show_date IS NOT NULL
+            GROUP BY year, month
+            ORDER BY year ASC, month ASC
+        """).fetchall()
+
+        # Convert to list of dictionaries
+        monthly_stats_list = [
+            {
+                "year_month": f'{str(row[0])}-{str(row[1])}',
+                "year": int(row[0]),
+                "month": int(row[1]),
+                "count": int(row[2])
+            }
+            for row in result
+        ]
+        
+        print(f"[MONTHLY_STATS] Found {len(monthly_stats_list)} months")
+
+        return monthly_stats_list
+    except Exception as e:
+        print(f"[MONTHLY_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
