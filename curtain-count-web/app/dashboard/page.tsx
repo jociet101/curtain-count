@@ -1144,24 +1144,29 @@ export default function Dashboard() {
                   </p>
                   <div className="overflow-x-auto pb-4">
                     <div className="flex items-end justify-start gap-3" style={{ minWidth: `${monthlyStats.length * 70}px`, height: '300px' }}>
-                      {monthlyStats.map((monthData) => {
+                      {(() => {
                         const maxCount = Math.max(...monthlyStats.map(m => m.count), 1);
-                        const barHeightPx = maxCount > 0 ? (monthData.count / maxCount) * 280 : 0; // 280px max height (300px - 20px padding)
+                        const maxBarHeight = 280; // 280px max height (300px - 20px padding)
                         
-                        // Format month name
-                        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                        const monthName = monthNames[monthData.month - 1];
-                        
-                        return (
-                          <div key={monthData.year_month} className="flex flex-col items-center justify-end gap-2" style={{ minWidth: '60px', width: '60px', height: '100%' }}>
-                            <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
-                              <div 
-                                className="w-full bg-gradient-to-t from-blue-600 to-blue-400 dark:from-blue-500 dark:to-blue-300 rounded-t transition-all duration-500 hover:from-blue-700 hover:to-blue-500 dark:hover:from-blue-600 dark:hover:to-blue-400 relative group cursor-pointer"
-                                style={{ 
-                                  height: `${barHeightPx}px`,
-                                  minHeight: monthData.count > 0 ? '4px' : '0px'
-                                }}
-                              >
+                        return monthlyStats.map((monthData) => {
+                          // Calculate bar height precisely
+                          const barHeightPx = maxCount > 0 ? Math.round((monthData.count / maxCount) * maxBarHeight) : 0;
+                          // Ensure minimum height for visibility, but don't let it override the calculated height
+                          const finalHeight = monthData.count > 0 ? Math.max(barHeightPx, 4) : 0;
+                          
+                          // Format month name
+                          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                          const monthName = monthNames[monthData.month - 1];
+                          
+                          return (
+                            <div key={monthData.year_month} className="flex flex-col items-center justify-end gap-2" style={{ minWidth: '60px', width: '60px', height: '100%' }}>
+                              <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
+                                <div 
+                                  className="w-full bg-gradient-to-t from-blue-600 to-blue-400 dark:from-blue-500 dark:to-blue-300 rounded-t transition-all duration-500 hover:from-blue-700 hover:to-blue-500 dark:hover:from-blue-600 dark:hover:to-blue-400 relative group cursor-pointer"
+                                  style={{ 
+                                    height: `${finalHeight}px`
+                                  }}
+                                >
                                 <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-2 py-1 rounded whitespace-nowrap z-10 pointer-events-none">
                                   {monthData.count} {monthData.count === 1 ? 'show' : 'shows'}
                                 </div>
@@ -1180,7 +1185,8 @@ export default function Dashboard() {
                             </div>
                           </div>
                         );
-                      })}
+                      });
+                    })()}
                     </div>
                   </div>
                 </div>
