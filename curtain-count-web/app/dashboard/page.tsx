@@ -106,14 +106,23 @@ export default function Dashboard() {
           return (
             <span
               key={person.name}
-              className="inline-block font-semibold hover:scale-110 transition-transform cursor-default"
+              className="group relative inline-block font-semibold hover:scale-110 transition-transform cursor-default"
               style={{
                 fontSize: `${fontSize}px`,
                 color: color,
               }}
-              title={`${person.name}: ${person.count} ${person.count === 1 ? 'show' : 'shows'}`}
             >
               {person.name}
+              {/* Tooltip on hover */}
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap">
+                <div className="bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg">
+                  {person.count} {person.count === 1 ? 'show' : 'shows'}
+                  {/* Tooltip arrow */}
+                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-px">
+                    <div className="border-4 border-transparent border-t-gray-900 dark:border-t-gray-700"></div>
+                  </div>
+                </div>
+              </div>
             </span>
           );
         })}
@@ -1129,7 +1138,7 @@ export default function Dashboard() {
                               {item.count}
                             </div>
                             <div className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                              {item.day.substring(0, 3)}
+                              {item.day}
                             </div>
                           </div>
                         </div>
