@@ -66,6 +66,61 @@ export default function Dashboard() {
     return parts.join(' ');
   };
 
+  // Word Cloud component
+  const WordCloud = ({ data }: { data: Array<{name: string; count: number}> }) => {
+    if (data.length === 0) return null;
+
+    const maxCount = Math.max(...data.map(d => d.count), 1);
+    const minCount = Math.min(...data.map(d => d.count), 1);
+    
+    // Color palette for word cloud
+    const colors = [
+      '#3B82F6', // blue
+      '#10B981', // green
+      '#F59E0B', // amber
+      '#EF4444', // red
+      '#8B5CF6', // purple
+      '#EC4899', // pink
+      '#06B6D4', // cyan
+      '#84CC16', // lime
+      '#F97316', // orange
+      '#6366F1', // indigo
+    ];
+
+    // Calculate font size: min 12px, max 48px, scaled by count
+    const getFontSize = (count: number): number => {
+      if (maxCount === minCount) return 24; // All same count, use medium size
+      const ratio = (count - minCount) / (maxCount - minCount);
+      return Math.round(12 + (ratio * 36)); // 12px to 48px range
+    };
+
+    // Shuffle array for random color distribution
+    const shuffledData = [...data].sort(() => Math.random() - 0.5);
+
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-3 p-4 min-h-[300px]">
+        {shuffledData.map((person, index) => {
+          const fontSize = getFontSize(person.count);
+          const color = colors[index % colors.length];
+          
+          return (
+            <span
+              key={person.name}
+              className="inline-block font-semibold hover:scale-110 transition-transform cursor-default"
+              style={{
+                fontSize: `${fontSize}px`,
+                color: color,
+              }}
+              title={`${person.name}: ${person.count} ${person.count === 1 ? 'show' : 'shows'}`}
+            >
+              {person.name}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
   // Pie chart helper function
   const PieChart = ({ data, colors, size = 200 }: { data: Array<{label: string; count: number}>, colors: string[], size?: number }) => {
     const total = data.reduce((sum, item) => sum + item.count, 0);
@@ -765,42 +820,116 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* People Stats and Day of Week Stats - Side by Side */}
-        {(peopleStats.length > 0 || dayOfWeekStats.length > 0) && (
+        {/* People Stats and Word Cloud */}
+        {peopleStats.length > 0 && (
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* People Stats Section */}
-            {peopleStats.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                your theatre besties
+              </h2>
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <div className="space-y-4">
+                  {peopleStats.slice(0, 5).map((person, index) => (
+                    <div
+                      key={person.name}
+                      className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                    >
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
+                          <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                            {index + 1}
+                          </span>
+                        </div>
+                        <span className="text-lg font-medium text-gray-900 dark:text-white">
+                          {person.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center">
+                        <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
+                          {person.count}
+                        </span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                          {person.count === 1 ? 'show' : 'shows'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* People Word Cloud */}
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                your theatre crew
+              </h2>
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <WordCloud data={peopleStats} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Monthly Distribution and Day of Week Stats - Side by Side */}
+        {(monthlyStats.length > 0 || dayOfWeekStats.length > 0) && (
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Monthly Distribution */}
+            {monthlyStats.length > 0 && (
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                  your theatre besties
+                  shows by month
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                  <div className="space-y-4">
-                    {peopleStats.slice(0, 5).map((person, index) => (
-                      <div
-                        key={person.name}
-                        className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
-                      >
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
-                            <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
-                              {index + 1}
-                            </span>
-                          </div>
-                          <span className="text-lg font-medium text-gray-900 dark:text-white">
-                            {person.name}
-                          </span>
-                        </div>
-                        <div className="flex items-center">
-                          <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
-                            {person.count}
-                          </span>
-                          <span className="text-sm text-gray-500 dark:text-gray-400">
-                            {person.count === 1 ? 'show' : 'shows'}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Number of shows seen each month
+                  </p>
+                  <div className="overflow-x-auto pb-4">
+                    <div className="flex items-end justify-start gap-3" style={{ minWidth: `${monthlyStats.length * 70}px`, height: '300px' }}>
+                      {(() => {
+                        const maxCount = Math.max(...monthlyStats.map(m => m.count), 1);
+                        const maxBarHeight = 280; // 280px max height (300px - 20px padding)
+                        
+                        return monthlyStats.map((monthData) => {
+                          // Calculate bar height precisely
+                          const barHeightPx = maxCount > 0 ? Math.round((monthData.count / maxCount) * maxBarHeight) : 0;
+                          // Ensure minimum height for visibility, but don't let it override the calculated height
+                          const finalHeight = monthData.count > 0 ? Math.max(barHeightPx, 4) : 0;
+                          
+                          // Format month name
+                          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                          const monthName = monthNames[monthData.month - 1];
+                          
+                          return (
+                            <div key={monthData.year_month} className="flex flex-col items-center justify-end gap-2" style={{ minWidth: '60px', width: '60px', height: '100%' }}>
+                              <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
+                                <div 
+                                  className="w-full bg-gradient-to-t from-blue-600 to-blue-400 dark:from-blue-500 dark:to-blue-300 rounded-t transition-all duration-500 hover:from-blue-700 hover:to-blue-500 dark:hover:from-blue-600 dark:hover:to-blue-400 relative group cursor-pointer"
+                                  style={{ 
+                                    height: `${finalHeight}px`
+                                  }}
+                                >
+                                  <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-2 py-1 rounded whitespace-nowrap z-10 pointer-events-none">
+                                    {monthData.count} {monthData.count === 1 ? 'show' : 'shows'}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="text-center mt-2 w-full">
+                                <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
+                                  {monthData.count}
+                                </div>
+                                <div className="text-xs font-medium text-gray-600 dark:text-gray-400 leading-tight">
+                                  {monthName}
+                                </div>
+                                <div className="text-xs font-medium text-gray-500 dark:text-gray-500">
+                                  {monthData.year}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1129,72 +1258,9 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Monthly Distribution and Ranked Ticket Pairs - Side by Side */}
-        {(monthlyStats.length > 0 || rankedTicketPairs.length > 0) && (
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Monthly Distribution */}
-            {monthlyStats.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                  shows by month
-                </h2>
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                    Number of shows seen each month
-                  </p>
-                  <div className="overflow-x-auto pb-4">
-                    <div className="flex items-end justify-start gap-3" style={{ minWidth: `${monthlyStats.length * 70}px`, height: '300px' }}>
-                      {(() => {
-                        const maxCount = Math.max(...monthlyStats.map(m => m.count), 1);
-                        const maxBarHeight = 280; // 280px max height (300px - 20px padding)
-                        
-                        return monthlyStats.map((monthData) => {
-                          // Calculate bar height precisely
-                          const barHeightPx = maxCount > 0 ? Math.round((monthData.count / maxCount) * maxBarHeight) : 0;
-                          // Ensure minimum height for visibility, but don't let it override the calculated height
-                          const finalHeight = monthData.count > 0 ? Math.max(barHeightPx, 4) : 0;
-                          
-                          // Format month name
-                          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                          const monthName = monthNames[monthData.month - 1];
-                          
-                          return (
-                            <div key={monthData.year_month} className="flex flex-col items-center justify-end gap-2" style={{ minWidth: '60px', width: '60px', height: '100%' }}>
-                              <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
-                                <div 
-                                  className="w-full bg-gradient-to-t from-blue-600 to-blue-400 dark:from-blue-500 dark:to-blue-300 rounded-t transition-all duration-500 hover:from-blue-700 hover:to-blue-500 dark:hover:from-blue-600 dark:hover:to-blue-400 relative group cursor-pointer"
-                                  style={{ 
-                                    height: `${finalHeight}px`
-                                  }}
-                                >
-                                <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-2 py-1 rounded whitespace-nowrap z-10 pointer-events-none">
-                                  {monthData.count} {monthData.count === 1 ? 'show' : 'shows'}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="text-center mt-2 w-full">
-                              <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-                                {monthData.count}
-                              </div>
-                              <div className="text-xs font-medium text-gray-600 dark:text-gray-400 leading-tight">
-                                {monthName}
-                              </div>
-                              <div className="text-xs font-medium text-gray-500 dark:text-gray-500">
-                                {monthData.year}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      });
-                    })()}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Ranked Ticket Pairs */}
-            {rankedTicketPairs.length > 0 && (
+        {/* Ranked Ticket Pairs */}
+        {rankedTicketPairs.length > 0 && (
+          <div className="mt-12">
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
                   ranked ticket pairs
@@ -1239,7 +1305,6 @@ export default function Dashboard() {
                   </div>
                 </div>
               </div>
-            )}
           </div>
         )}
 
