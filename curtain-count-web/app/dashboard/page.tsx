@@ -42,7 +42,7 @@ export default function Dashboard() {
   const [seatSectionStats, setSeatSectionStats] = useState<Array<{seat_section: string; count: number}>>([]);
   const [revivalStats, setRevivalStats] = useState<Array<{revival: string; count: number}>>([]);
   const [cityStats, setCityStats] = useState<Array<{city: string; count: number}>>([]);
-  const [rankedTicketPairs, setRankedTicketPairs] = useState<Array<{ticket_type: string; purchase_method: string; count: number}>>([]);
+  // const [rankedTicketPairs, setRankedTicketPairs] = useState<Array<{ticket_type: string; purchase_method: string; count: number}>>([]);
   const [monthlyStats, setMonthlyStats] = useState<Array<{year_month: string; year: number; month: number; count: number}>>([]);
   // const [availableYears, setAvailableYears] = useState<number[]>([]);
   // const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -283,27 +283,28 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching monthly stats:', err);
       } finally {
-        fetchRankedTicketPairs();
+        // fetchRankedTicketPairs();
+        fetchCityStats();
       }
     };
 
     // Fetch ranked ticket pairs
-    const fetchRankedTicketPairs = async () => {
-      try {
-        const response = await fetch(`${API_URL}/ranked_ticket_pairs/${uploadId}`);
+    // const fetchRankedTicketPairs = async () => {
+    //   try {
+    //     const response = await fetch(`${API_URL}/ranked_ticket_pairs/${uploadId}`);
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch ranked ticket pairs: ${response.status}`);
-        }
+    //     if (!response.ok) {
+    //       throw new Error(`Failed to fetch ranked ticket pairs: ${response.status}`);
+    //     }
 
-        const data = await response.json();
-        setRankedTicketPairs(data || []);
-      } catch (err) {
-        console.error('Error fetching ranked ticket pairs:', err);
-      } finally {
-        fetchCityStats();
-      }
-    };
+    //     const data = await response.json();
+    //     setRankedTicketPairs(data || []);
+    //   } catch (err) {
+    //     console.error('Error fetching ranked ticket pairs:', err);
+    //   } finally {
+    //     fetchCityStats();
+    //   }
+    // };
 
     // Fetch city stats
     const fetchCityStats = async () => {
@@ -1259,6 +1260,7 @@ export default function Dashboard() {
         )}
 
         {/* Ranked Ticket Pairs */}
+{/*         
         {rankedTicketPairs.length > 0 && (
           <div className="mt-12">
               <div>
@@ -1275,14 +1277,14 @@ export default function Dashboard() {
                         key={`${pair.ticket_type}-${pair.purchase_method}`}
                         className="aspect-square flex flex-col items-center justify-center p-4 rounded-lg border-2 border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg transition-all bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 relative group"
                       >
-                        {/* Rank Badge */}
+                        // Rank Badge
                         <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-md">
                           <span className="text-white font-bold text-xs">
                             {index + 1}
                           </span>
                         </div>
                         
-                        {/* Content */}
+                        // Content
                         <div className="flex flex-col items-center justify-center gap-2 w-full h-full">
                           <div className="px-2 py-1 rounded-md bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 font-semibold text-xs text-center w-full">
                             {pair.ticket_type}
@@ -1307,7 +1309,7 @@ export default function Dashboard() {
               </div>
           </div>
         )}
-
+ */}
 
         <div className="mt-8">
           <button
