@@ -879,12 +879,12 @@ export default function Dashboard() {
             {monthlyStats.length > 0 && (
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                  shows by month
+                  your theatre going by month
                 </h2>
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                  {/* <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                     Number of shows seen each month
-                  </p>
+                  </p> */}
                   <div className="overflow-x-auto pb-4">
                     {(() => {
                       // Fill in missing months with 0 counts
@@ -1005,12 +1005,12 @@ export default function Dashboard() {
                               const monthName = monthNames[point.month - 1];
                               const isZero = point.count === 0;
                               return (
-                                <g key={point.year_month}>
-                                  {/* Hover area */}
+                                <g key={point.year_month} className="group">
+                                  {/* Hover area - larger invisible circle for easier hovering */}
                                   <circle
                                     cx={point.x}
                                     cy={point.y}
-                                    r="8"
+                                    r="12"
                                     fill="transparent"
                                     className="cursor-pointer"
                                   />
@@ -1046,24 +1046,47 @@ export default function Dashboard() {
                                     </text>
                                   ) : null}
                                   {/* Tooltip on hover */}
-                                  <g className="opacity-0 hover:opacity-100 transition-opacity pointer-events-none">
-                                    <rect
-                                      x={point.x - 30}
-                                      y={point.y - 35}
-                                      width="60"
-                                      height="25"
-                                      rx="4"
-                                      fill="#1f2937"
-                                      className="dark:fill-gray-700"
-                                    />
-                                    <text
-                                      x={point.x}
-                                      y={point.y - 18}
-                                      textAnchor="middle"
-                                      className="text-xs fill-white font-semibold"
-                                    >
-                                      {point.count} {point.count === 1 ? 'show' : 'shows'}
-                                    </text>
+                                  <g className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                    {(() => {
+                                      // Position tooltip above or below based on point position
+                                      // If point is in top 30% of chart, show tooltip below
+                                      const showBelow = point.y < (padding.top + plotHeight * 0.3);
+                                      const tooltipY = showBelow ? point.y + 50 : point.y - 40;
+                                      const arrowY = showBelow ? point.y + 30 : point.y - 12;
+                                      const arrowPoints = showBelow 
+                                        ? `${point.x - 6},${arrowY} ${point.x + 6},${arrowY} ${point.x},${arrowY + 6}`
+                                        : `${point.x - 6},${arrowY} ${point.x + 6},${arrowY} ${point.x},${arrowY - 6}`;
+                                      
+                                      return (
+                                        <>
+                                          <rect
+                                            x={point.x - 35}
+                                            y={tooltipY - 14}
+                                            width="70"
+                                            height="28"
+                                            rx="6"
+                                            fill="#1f2937"
+                                            stroke="#374151"
+                                            strokeWidth="1"
+                                            className="dark:fill-gray-800 dark:stroke-gray-600"
+                                          />
+                                          <text
+                                            x={point.x}
+                                            y={tooltipY + 4}
+                                            textAnchor="middle"
+                                            className="text-xs fill-white font-semibold"
+                                          >
+                                            {point.count} {point.count === 1 ? 'show' : 'shows'}
+                                          </text>
+                                          {/* Tooltip arrow */}
+                                          <polygon
+                                            points={arrowPoints}
+                                            fill="#1f2937"
+                                            className="dark:fill-gray-800"
+                                          />
+                                        </>
+                                      );
+                                    })()}
                                   </g>
                                 </g>
                               );
