@@ -886,51 +886,192 @@ export default function Dashboard() {
                     Number of shows seen each month
                   </p>
                   <div className="overflow-x-auto pb-4">
-                    <div className="flex items-end justify-start gap-3" style={{ minWidth: `${monthlyStats.length * 70}px`, height: '300px' }}>
-                      {(() => {
-                        const maxCount = Math.max(...monthlyStats.map(m => m.count), 1);
-                        const maxBarHeight = 280; // 280px max height (300px - 20px padding)
-                        
-                        return monthlyStats.map((monthData) => {
-                          // Calculate bar height precisely
-                          const barHeightPx = maxCount > 0 ? Math.round((monthData.count / maxCount) * maxBarHeight) : 0;
-                          // Ensure minimum height for visibility, but don't let it override the calculated height
-                          const finalHeight = monthData.count > 0 ? Math.max(barHeightPx, 4) : 0;
-                          
-                          // Format month name
-                          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                          const monthName = monthNames[monthData.month - 1];
-                          
-                          return (
-                            <div key={monthData.year_month} className="flex flex-col items-center justify-end gap-2" style={{ minWidth: '60px', width: '60px', height: '100%' }}>
-                              <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
-                                <div 
-                                  className="w-full bg-gradient-to-t from-blue-600 to-blue-400 dark:from-blue-500 dark:to-blue-300 rounded-t transition-all duration-500 hover:from-blue-700 hover:to-blue-500 dark:hover:from-blue-600 dark:hover:to-blue-400 relative group cursor-pointer"
-                                  style={{ 
-                                    height: `${finalHeight}px`
-                                  }}
-                                >
-                                  <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-2 py-1 rounded whitespace-nowrap z-10 pointer-events-none">
-                                    {monthData.count} {monthData.count === 1 ? 'show' : 'shows'}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="text-center mt-2 w-full">
-                                <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-                                  {monthData.count}
-                                </div>
-                                <div className="text-xs font-medium text-gray-600 dark:text-gray-400 leading-tight">
-                                  {monthName}
-                                </div>
-                                <div className="text-xs font-medium text-gray-500 dark:text-gray-500">
-                                  {monthData.year}
-                                </div>
-                              </div>
-                            </div>
-                          );
+                    {(() => {
+                      // Fill in missing months with 0 counts
+                      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                      const dataMap = new Map<string, number>();
+                      monthlyStats.forEach(m => {
+                        dataMap.set(m.year_month, m.count);
+                      });
+
+                      // Find min and max dates
+                      const sortedStats = [...monthlyStats].sort((a, b) => {
+                        if (a.year !== b.year) return a.year - b.year;
+                        return a.month - b.month;
+                      });
+
+                      if (sortedStats.length === 0) return null;
+
+                      const firstMonth = sortedStats[0];
+                      const lastMonth = sortedStats[sortedStats.length - 1];
+                      
+                      // Generate all months between first and last (inclusive)
+                      const completeData: Array<{year_month: string; year: number; month: number; count: number}> = [];
+                      let currentYear = firstMonth.year;
+                      let currentMonth = firstMonth.month;
+                      const endYear = lastMonth.year;
+                      const endMonth = lastMonth.month;
+
+                      while (currentYear < endYear || (currentYear === endYear && currentMonth <= endMonth)) {
+                        const yearMonth = `${currentYear}-${currentMonth}`;
+                        completeData.push({
+                          year_month: yearMonth,
+                          year: currentYear,
+                          month: currentMonth,
+                          count: dataMap.get(yearMonth) || 0
                         });
-                      })()}
-                    </div>
+
+                        currentMonth++;
+                        if (currentMonth > 12) {
+                          currentMonth = 1;
+                          currentYear++;
+                        }
+                      }
+
+                      const maxCount = Math.max(...completeData.map(m => m.count), 1);
+                      const chartHeight = 280;
+                      const chartWidth = Math.max(completeData.length * 60, 600);
+                      const padding = { top: 20, right: 20, bottom: 60, left: 40 };
+                      const plotWidth = chartWidth - padding.left - padding.right;
+                      const plotHeight = chartHeight - padding.top - padding.bottom;
+
+                      // Calculate points for line
+                      const points = completeData.map((monthData, index) => {
+                        const x = padding.left + (index / (completeData.length - 1 || 1)) * plotWidth;
+                        const y = padding.top + plotHeight - (monthData.count / maxCount) * plotHeight;
+                        return { x, y, ...monthData };
+                      });
+
+                      // Create path for line
+                      const pathData = points.map((point, index) => 
+                        `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
+                      ).join(' ');
+
+                      return (
+                        <div style={{ minWidth: `${chartWidth}px` }}>
+                          <svg width={chartWidth} height={chartHeight + 80} className="overflow-visible">
+                            {/* Grid lines */}
+                            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                              const y = padding.top + plotHeight - (ratio * plotHeight);
+                              const value = Math.round(ratio * maxCount);
+                              return (
+                                <g key={ratio}>
+                                  <line
+                                    x1={padding.left}
+                                    y1={y}
+                                    x2={padding.left + plotWidth}
+                                    y2={y}
+                                    stroke="#e5e7eb"
+                                    strokeWidth="1"
+                                    strokeDasharray="4,4"
+                                    className="dark:stroke-gray-700"
+                                  />
+                                  <text
+                                    x={padding.left - 10}
+                                    y={y + 4}
+                                    textAnchor="end"
+                                    className="text-xs fill-gray-500 dark:fill-gray-400"
+                                  >
+                                    {value}
+                                  </text>
+                                </g>
+                              );
+                            })}
+
+                            {/* Area under line */}
+                            <path
+                              d={`${pathData} L ${padding.left + plotWidth} ${padding.top + plotHeight} L ${padding.left} ${padding.top + plotHeight} Z`}
+                              fill="url(#gradient)"
+                              opacity="0.2"
+                            />
+                            <defs>
+                              <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.3" />
+                                <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+                              </linearGradient>
+                            </defs>
+
+                            {/* Line */}
+                            <path
+                              d={pathData}
+                              fill="none"
+                              stroke="#3B82F6"
+                              strokeWidth="3"
+                              className="dark:stroke-blue-400"
+                            />
+
+                            {/* Data points and labels */}
+                            {points.map((point, index) => {
+                              const monthName = monthNames[point.month - 1];
+                              const isZero = point.count === 0;
+                              return (
+                                <g key={point.year_month}>
+                                  {/* Hover area */}
+                                  <circle
+                                    cx={point.x}
+                                    cy={point.y}
+                                    r="8"
+                                    fill="transparent"
+                                    className="cursor-pointer"
+                                  />
+                                  {/* Data point */}
+                                  <circle
+                                    cx={point.x}
+                                    cy={point.y}
+                                    r={isZero ? "5" : "4"}
+                                    fill={isZero ? "#9ca3af" : "#3B82F6"}
+                                    stroke={isZero ? "#6b7280" : "none"}
+                                    strokeWidth={isZero ? "1" : "0"}
+                                    className={isZero ? "dark:fill-gray-500 dark:stroke-gray-400" : "dark:fill-blue-400"}
+                                  />
+                                  {/* Month label */}
+                                  <text
+                                    x={point.x}
+                                    y={chartHeight + 20}
+                                    textAnchor="middle"
+                                    className={`text-xs ${isZero ? 'fill-gray-500 dark:fill-gray-500' : 'fill-gray-600 dark:fill-gray-400'}`}
+                                    transform={completeData.length > 12 ? `rotate(-45 ${point.x} ${chartHeight + 20})` : ''}
+                                  >
+                                    {monthName}
+                                  </text>
+                                  {/* Year label (only show for first month of each year) */}
+                                  {index === 0 || (index > 0 && completeData[index - 1].year !== point.year) ? (
+                                    <text
+                                      x={point.x}
+                                      y={chartHeight + 40}
+                                      textAnchor="middle"
+                                      className="text-xs fill-gray-500 dark:fill-gray-500 font-medium"
+                                    >
+                                      {point.year}
+                                    </text>
+                                  ) : null}
+                                  {/* Tooltip on hover */}
+                                  <g className="opacity-0 hover:opacity-100 transition-opacity pointer-events-none">
+                                    <rect
+                                      x={point.x - 30}
+                                      y={point.y - 35}
+                                      width="60"
+                                      height="25"
+                                      rx="4"
+                                      fill="#1f2937"
+                                      className="dark:fill-gray-700"
+                                    />
+                                    <text
+                                      x={point.x}
+                                      y={point.y - 18}
+                                      textAnchor="middle"
+                                      className="text-xs fill-white font-semibold"
+                                    >
+                                      {point.count} {point.count === 1 ? 'show' : 'shows'}
+                                    </text>
+                                  </g>
+                                </g>
+                              );
+                            })}
+                          </svg>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
