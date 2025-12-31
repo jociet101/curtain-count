@@ -52,28 +52,19 @@ export default function Dashboard() {
 
   // Clear server data when leaving the dashboard page
   useEffect(() => {
-    const clearServerData = async () => {
-      try {
-        await fetch(`${API_URL}/clear_uploads`, {
-          method: 'POST',
-        });
-        sessionStorage.removeItem('upload_id');
-      } catch (err) {
-        console.error('Error clearing server data:', err);
-      }
-    };
-
-    // Handle browser back button from dashboard
-    const handlePopState = () => {
-      clearServerData();
-    };
-
-    window.addEventListener('popstate', handlePopState);
-
     // Cleanup when component unmounts (including navigation away)
     return () => {
-      window.removeEventListener('popstate', handlePopState);
-      // Clear data when unmounting
+      // Clear data when unmounting - this runs when navigating away or pressing back
+      const clearServerData = async () => {
+        try {
+          await fetch(`${API_URL}/clear_uploads`, {
+            method: 'POST',
+          });
+          sessionStorage.removeItem('upload_id');
+        } catch (err) {
+          console.error('Error clearing server data:', err);
+        }
+      };
       clearServerData();
     };
   }, [API_URL]);

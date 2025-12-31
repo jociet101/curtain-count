@@ -31,26 +31,8 @@ export default function Home() {
       }
     };
     
-    // Clear on mount (handles initial load and hard refresh)
+    // Clear on mount (handles initial load, hard refresh, and back button navigation)
     clearEverything();
-    
-    // Prevent forward navigation by replacing the current history entry
-    // This ensures that after using the back button, forward button won't work
-    window.history.replaceState(null, '', window.location.href);
-    
-    // Handle browser back/forward button navigation
-    const handlePopState = () => {
-      // Clear everything when navigating to this page via back button
-      clearEverything();
-      // Replace history entry again to prevent forward navigation
-      window.history.replaceState(null, '', window.location.href);
-    };
-    
-    window.addEventListener('popstate', handlePopState);
-    
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
   }, [API_URL]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
