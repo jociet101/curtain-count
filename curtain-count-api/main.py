@@ -128,17 +128,21 @@ async def upload_csv(file: UploadFile = File(...)):
                     # If no valid keyword found, categorize as "Other"
                     row["Seat Section"] = normalized_section if normalized_section else "Other"
                 
-                # Validate Revival column
+                # Validate and normalize Revival column
                 revival = row.get("Revival", "").strip().lower()
                 if revival:
                     # Accept Yes/No, True/False, or boolean values
-                    valid_revival_values = ['yes', 'no', 'true', 'false', '1', '0']
-                    if revival not in valid_revival_values:
-                        return {
-                            "error": True,
-                            "message": f"Invalid Revival value '{row.get('Revival', '')}' on row {row_num}. Valid values are: Yes, No, True, False, 1, 0.",
-                            "upload_id": None
-                        }
+                    # Map to yes/no, default to no if not recognized
+                    if revival in ['yes', 'true', '1']:
+                        row["Revival"] = "Yes"
+                    elif revival in ['no', 'false', '0']:
+                        row["Revival"] = "No"
+                    else:
+                        # Default to "No" for any unrecognized value
+                        row["Revival"] = "No"
+                else:
+                    # Empty value defaults to "No"
+                    row["Revival"] = "No"
                 
                 # Validate Ticket Type
                 ticket_type = row.get("Ticket Type", "").strip()
