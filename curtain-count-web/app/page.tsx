@@ -54,6 +54,7 @@ export default function Home() {
     setMessage(null);
 
     try {
+      console.log(`${API_URL}/upload`);
       const response = await fetch(`${API_URL}/upload`, {
         method: 'POST',
         body: formData,
@@ -125,7 +126,7 @@ export default function Home() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <a
-              href="https://docs.google.com/spreadsheets/d/1-gydt8uFGY-y5Z9DI-itihLSmbDyoQyaq-2ROBjhv3U/edit?usp=sharing"
+              href="https://docs.google.com/spreadsheets/d/1aYq-_EavSIemAovEaIdBz-sNNG9qny8TzbONSA0OAwg/edit?usp=sharing"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded-lg px-4 py-2"
