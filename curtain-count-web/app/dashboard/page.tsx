@@ -726,7 +726,7 @@ export default function Dashboard() {
               </p>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+            {/* <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 tracking-wide">
                   unique people you brought
@@ -748,7 +748,7 @@ export default function Dashboard() {
               <p className="text-3xl font-bold text-gray-900 dark:text-white">
                 {stats.unique_people?.toLocaleString() || 0}
               </p>
-            </div>
+            </div> */}
           </div>
         )}
 
@@ -833,8 +833,9 @@ export default function Dashboard() {
         {/* People Stats and Word Cloud */}
         {peopleStats.length > 0 && (
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
             {/* People Stats Section */}
-            <div>
+            {/* <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
                 your theatre besties
               </h2>
@@ -867,7 +868,7 @@ export default function Dashboard() {
                   ))}
                 </div>
               </div>
-            </div>
+            </div> */}
 
             {/* People Word Cloud */}
             <div>

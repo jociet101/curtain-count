@@ -99,7 +99,7 @@ export default function Home() {
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             fill in your shows, upload the file, and let us do the rest. <br />
-            the more information you provide, the more numbers we can crunch for you!
+            {/* the more information you provide, the more numbers we can crunch for you! */}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             {/* <a
