@@ -6,7 +6,8 @@ load_dotenv()
 
 DB_PATH = os.getenv("DUCKDB_PATH")
 
-print("[DB.PY] DuckDB path:", DB_PATH)
+if DB_PATH is None:
+    raise ValueError("DUCKDB_PATH environment variable not set.")
 
 conn = duckdb.connect(DB_PATH)
 
