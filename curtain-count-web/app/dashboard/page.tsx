@@ -31,6 +31,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [peopleStats, setPeopleStats] = useState<Array<{name: string; count: number}>>([]);
+  const [rowStats, setRowStats] = useState<Array<{row: string; count: number}>>([]);
   const [classificationStats, setClassificationStats] = useState<Array<{classification: string; count: number}>>([]);
   const [classificationUniqueMode, setClassificationUniqueMode] = useState(false);
   const [classificationShowTypeFilter, setClassificationShowTypeFilter] = useState<string>('All');
@@ -241,6 +242,24 @@ export default function Dashboard() {
   useEffect(() => {
     if (!uploadId) return;
 
+    // Fetch row stats
+    const fetchRowStats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/row_stats/${uploadId}`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch row stats: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setRowStats(data || []);
+      } catch (err) {
+        console.error('Error fetching row stats:', err);
+      } finally {
+        // next fetch method will go above this one and be called here.
+      }
+    };
+
     // Fetch seat section stats
     const fetchSeatSectionStats = async () => {
       try {
@@ -255,7 +274,7 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Error fetching seat section stats:', err);
       } finally {
-        // next fetch method will go above this one and be called here.
+        fetchRowStats();
       }
     };
 
@@ -830,46 +849,9 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* People Stats and Word Cloud */}
+        {/* Word Clouds */}
         {peopleStats.length > 0 && (
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            
-            {/* People Stats Section */}
-            {/* <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                your theatre besties
-              </h2>
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                <div className="space-y-4">
-                  {peopleStats.slice(0, 5).map((person, index) => (
-                    <div
-                      key={person.name}
-                      className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-b-0"
-                    >
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center mr-4">
-                          <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
-                            {index + 1}
-                          </span>
-                        </div>
-                        <span className="text-lg font-medium text-gray-900 dark:text-white">
-                          {person.name}
-                        </span>
-                      </div>
-                      <div className="flex items-center">
-                        <span className="text-lg font-semibold text-gray-700 dark:text-gray-300 mr-2">
-                          {person.count}
-                        </span>
-                        <span className="text-sm text-gray-500 dark:text-gray-400">
-                          {person.count === 1 ? 'show' : 'shows'}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div> */}
-
             {/* People Word Cloud */}
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
@@ -879,6 +861,18 @@ export default function Dashboard() {
                 <WordCloud data={peopleStats} />
               </div>
             </div>
+
+            {/* Row Stats Panel */}
+            {rowStats.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                  your most sat rows
+                </h2>
+                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                  <WordCloud data={rowStats.map(r => ({ name: r.row, count: r.count }))} />
+                </div>
+              </div>
+            )}
           </div>
         )}
 

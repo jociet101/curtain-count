@@ -782,6 +782,48 @@ def ranked_ticket_pairs(upload_id: str):
         traceback.print_exc()
         return []
 
+@app.get("/row_stats/{upload_id}")
+def row_stats(upload_id: str):
+    try:
+        print(f"[ROW_STATS] Fetching row stats for: {upload_id}")
+        # Extract row letters from Seat Number column
+        # Format is X# where X is 1-2 letters and # is the seat number
+        result = conn.execute(f"""
+            SELECT 
+                seat_number
+            FROM {upload_id}
+            WHERE seat_number IS NOT NULL AND seat_number != ''
+        """).fetchall()
+        
+        # Parse seat numbers to extract row letters
+        import re
+        row_counts: dict[str, int] = {}
+        
+        for row in result:
+            seat_number = str(row[0]).strip()
+            if seat_number:
+                # Match pattern: 1-2 letters followed by numbers
+                # Examples: A1, B12, AA5, Z99
+                match = re.match(r'^([A-Za-z]{1,2})\d+', seat_number)
+                if match:
+                    row_letter = match.group(1).upper()  # Normalize to uppercase
+                    row_counts[row_letter] = row_counts.get(row_letter, 0) + 1
+        
+        # Convert to list of dictionaries, sorted by count descending
+        row_stats_list = [
+            {"row": row_letter, "count": count}
+            for row_letter, count in sorted(row_counts.items(), key=lambda x: (-x[1], x[0]))
+        ]
+        
+        print(f"[ROW_STATS] Found {len(row_stats_list)} unique rows")
+        
+        return row_stats_list
+    except Exception as e:
+        print(f"[ROW_STATS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return []
+
 @app.get("/monthly_stats/{upload_id}")
 def monthly_stats(upload_id: str):
     try:
