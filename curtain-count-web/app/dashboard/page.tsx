@@ -200,6 +200,7 @@ export default function Dashboard() {
     const fetchRevivalStats = async (showTypeFilter: string = 'All') => {
       try {
         const filterParam = showTypeFilter !== 'All' ? `?show_type_filter=${showTypeFilter}` : '';
+        console.log(`${API_URL}/revival_stats/${uploadId}${filterParam}`);
         const response = await fetch(`${API_URL}/revival_stats/${uploadId}${filterParam}`);
         
         if (!response.ok) {
