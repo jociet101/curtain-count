@@ -33,6 +33,10 @@ VALID_TICKET_TYPES = ['Regular', 'Discount', 'Lottery', 'Rush']
 
 VALID_PURCHASE_METHODS = ['Website', 'Theatr', 'Todaytix', 'Telecharge', 'Lucky Seat', 'Box Office']
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.post("/clear_uploads")
 def clear_uploads():
     """Clear all files in the uploads directory"""
