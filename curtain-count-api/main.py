@@ -168,6 +168,20 @@ async def upload_csv(file: UploadFile = File(...)):
                         row["Date"] = dt.strftime("%Y-%m-%d")
                 except Exception:
                     row["Date"] = None
+                
+                # Strip dollar signs and other currency symbols from Price Paid
+                price_paid = row.get("Price Paid", "")
+                if price_paid:
+                    # Remove $, commas, and whitespace, then convert to float
+                    price_cleaned = str(price_paid).replace('$', '').replace(',', '').strip()
+                    try:
+                        # Try to convert to float to validate it's a number
+                        float(price_cleaned)
+                        row["Price Paid"] = price_cleaned
+                    except ValueError:
+                        # If it's not a valid number, leave it as is (will cause error in DuckDB)
+                        pass
+                
                 # print(f"[UPLOAD] Date: {row["Date"]}")
                 writer.writerow(row)
             processed_bytes = output_io.getvalue().encode('utf-8')
