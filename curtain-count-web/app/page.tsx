@@ -117,34 +117,13 @@ export default function Home() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
-            Curtain Wrapped
+            theatrestats
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mb-4">
             fill in your shows, upload the file, and let us do the rest. <br />
             {/* the more information you provide, the more numbers we can crunch for you! */}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            {/* <a
-              href="CurtainWrappedTemplate.csv"
-              download="CurtainWrappedTemplate.csv"
-              className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600"
-            >
-              <svg
-                className="w-5 h-5 mr-2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              Download Template
-            </a> */}
-            {/* <span className="text-gray-400 dark:text-gray-500">or</span> */}
             <a
               href="https://docs.google.com/spreadsheets/d/1-gydt8uFGY-y5Z9DI-itihLSmbDyoQyaq-2ROBjhv3U/edit?usp=sharing"
               target="_blank"

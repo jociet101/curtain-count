@@ -533,10 +533,10 @@ export default function Dashboard() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-            Curtain Wrapped
+            theatrestats
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            all your show stats in one place.
+            your show going numbers crunched
           </p>
         </div>
 

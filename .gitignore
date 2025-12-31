@@ -1,6 +1,6 @@
 uploads/
-curtaincount.duckdb
-curtaincount.duckdb.wal
+theatrestats.duckdb
+theatrestats.duckdb.wal
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
