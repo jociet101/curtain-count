@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function Home() {
@@ -12,6 +12,46 @@ export default function Home() {
 
   // Default to localhost:8000 if env var is not set
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+  // Clear everything when entering the upload page
+  // This handles: initial load, hard refresh, and back button navigation
+  useEffect(() => {
+    const clearEverything = async () => {
+      try {
+        // Clear sessionStorage
+        sessionStorage.removeItem('upload_id');
+        
+        // Clear uploads folder on server
+        await fetch(`${API_URL}/clear_uploads`, {
+          method: 'POST',
+        });
+      } catch (err) {
+        console.error('Error clearing data:', err);
+        // Continue even if clearing fails
+      }
+    };
+    
+    // Clear on mount (handles initial load and hard refresh)
+    clearEverything();
+    
+    // Prevent forward navigation by replacing the current history entry
+    // This ensures that after using the back button, forward button won't work
+    window.history.replaceState(null, '', window.location.href);
+    
+    // Handle browser back/forward button navigation
+    const handlePopState = () => {
+      // Clear everything when navigating to this page via back button
+      clearEverything();
+      // Replace history entry again to prevent forward navigation
+      window.history.replaceState(null, '', window.location.href);
+    };
+    
+    window.addEventListener('popstate', handlePopState);
+    
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [API_URL]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

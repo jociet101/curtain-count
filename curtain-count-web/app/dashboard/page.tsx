@@ -50,6 +50,34 @@ export default function Dashboard() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+  // Clear server data when leaving the dashboard page
+  useEffect(() => {
+    const clearServerData = async () => {
+      try {
+        await fetch(`${API_URL}/clear_uploads`, {
+          method: 'POST',
+        });
+        sessionStorage.removeItem('upload_id');
+      } catch (err) {
+        console.error('Error clearing server data:', err);
+      }
+    };
+
+    // Handle browser back button from dashboard
+    const handlePopState = () => {
+      clearServerData();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    // Cleanup when component unmounts (including navigation away)
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      // Clear data when unmounting
+      clearServerData();
+    };
+  }, [API_URL]);
+
   const formatMinutes = (minutes: number, detailed: boolean = true): string => {
     if (!detailed) {
       return `${minutes.toLocaleString()} minutes`;
@@ -514,9 +542,17 @@ export default function Dashboard() {
     // };
     // fetchAvgPrice();
 
-  const handleBackToUpload = () => {
-    // Clear the upload_id from sessionStorage
-    sessionStorage.removeItem('upload_id');
+  const handleBackToUpload = async () => {
+    try {
+      // Clear server uploads and sessionStorage
+      await fetch(`${API_URL}/clear_uploads`, {
+        method: 'POST',
+      });
+      sessionStorage.removeItem('upload_id');
+    } catch (err) {
+      console.error('Error clearing data:', err);
+      // Continue navigation even if clearing fails
+    }
     router.push('/');
   };
 

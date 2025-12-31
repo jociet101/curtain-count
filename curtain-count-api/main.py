@@ -33,6 +33,23 @@ VALID_TICKET_TYPES = ['Regular', 'Discount', 'Lottery', 'Rush']
 
 VALID_PURCHASE_METHODS = ['Website', 'Theatr', 'Todaytix', 'Telecharge', 'Lucky Seat', 'Box Office']
 
+@app.post("/clear_uploads")
+def clear_uploads():
+    """Clear all files in the uploads directory"""
+    try:
+        import shutil
+        # Remove all files in the uploads directory
+        for file_path in UPLOAD_DIR.glob("*"):
+            if file_path.is_file():
+                file_path.unlink()
+        print(f"[CLEAR_UPLOADS] Cleared all files from uploads directory")
+        return {"success": True, "message": "Uploads directory cleared"}
+    except Exception as e:
+        print(f"[CLEAR_UPLOADS] Error: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"success": False, "message": str(e)}
+
 @app.post("/upload")
 async def upload_csv(file: UploadFile = File(...)):
     upload_id = f"J{uuid4().hex}"
