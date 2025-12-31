@@ -23,7 +23,7 @@ app.add_middleware(
 
 FIELDNAMES = ['Show', 'Date', 'People', 'Length', 'Show Type', 'Theatre', 'Seat Section', 'Seat Number', 'Price Paid', 'Ticket Type', 'Purchase Method', 'Revival', 'Classification', 'City']
 
-VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert']
+VALID_CLASSIFICATIONS = ['Broadway', 'Off-Broadway', 'Off-Off-Broadway', 'West End', 'Off-West End', 'Regional', 'Tour', 'Concert', 'University', 'International']
 
 VALID_SHOW_TYPES = ['Musical', 'Play', 'Comedy', 'Concert', 'Dance']
 
@@ -52,11 +52,35 @@ async def upload_csv(file: UploadFile = File(...)):
 
         reader = csv.DictReader(input_io)
         fieldnames = reader.fieldnames
+        
+        # Strip BOM (Byte Order Mark) and whitespace from fieldnames
+        # BOM can appear when CSV is saved with UTF-8 BOM encoding
+        if fieldnames:
+            fieldnames = [name.strip().lstrip('\ufeff') if name else name for name in fieldnames]
 
         if fieldnames != FIELDNAMES:
+            # Identify which columns are incorrect
+            expected_set = set(FIELDNAMES)
+            actual_set = set(fieldnames) if fieldnames else set()
+            
+            missing_columns = expected_set - actual_set
+            extra_columns = actual_set - expected_set
+            
+            error_parts = []
+            if missing_columns:
+                error_parts.append(f"Missing columns: {', '.join(sorted(missing_columns))}")
+            if extra_columns:
+                error_parts.append(f"Unexpected columns: {', '.join(sorted(extra_columns))}")
+            
+            # Check for wrong order
+            if not missing_columns and not extra_columns and fieldnames != FIELDNAMES:
+                error_parts.append("Columns are in the wrong order")
+            
+            error_message = "File columns are not correct. " + ". ".join(error_parts) + ". Please refer to the template for the correct columns."
+            
             return {
                 "error": True,
-                "message": "File columns are not correct. Please refer to the template for the correct columns.",
+                "message": error_message,
                 "upload_id": None
             }
 
@@ -64,6 +88,15 @@ async def upload_csv(file: UploadFile = File(...)):
             writer = csv.DictWriter(output_io, fieldnames=fieldnames)
             writer.writeheader()
             for row_num, row in enumerate(reader, start=2):  # start=2 because row 1 is header
+                # Normalize row keys to remove BOM and whitespace
+                # This handles cases where the CSV has BOM in the header
+                normalized_row = {}
+                for key, value in row.items():
+                    # Strip BOM and whitespace from keys
+                    normalized_key = key.strip().lstrip('\ufeff') if key else key
+                    normalized_row[normalized_key] = value
+                row = normalized_row
+                
                 # Validate Classification
                 classification = row.get("Classification", "").strip()
                 if classification and classification not in VALID_CLASSIFICATIONS:

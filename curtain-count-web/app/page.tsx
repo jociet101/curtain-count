@@ -51,6 +51,11 @@ export default function Home() {
           type: 'error',
           text: data.message || 'File upload failed.',
         });
+        // Clear the file input and selected file
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        setSelectedFile(null);
         return;
       }
       
@@ -75,6 +80,11 @@ export default function Home() {
           ? `Upload failed: ${error.message}` 
           : 'Upload failed. Please check that the API server is running.',
       });
+      // Clear the file input and selected file on error
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setSelectedFile(null);
     } finally {
       setUploading(false);
     }
