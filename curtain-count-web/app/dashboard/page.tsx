@@ -50,25 +50,6 @@ export default function Dashboard() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-  // Clear server data when leaving the dashboard page
-  useEffect(() => {
-    // Cleanup when component unmounts (including navigation away)
-    return () => {
-      // Clear data when unmounting - this runs when navigating away or pressing back
-      const clearServerData = async () => {
-        try {
-          await fetch(`${API_URL}/clear_uploads`, {
-            method: 'POST',
-          });
-          sessionStorage.removeItem('upload_id');
-        } catch (err) {
-          console.error('Error clearing server data:', err);
-        }
-      };
-      clearServerData();
-    };
-  }, [API_URL]);
-
   const formatMinutes = (minutes: number, detailed: boolean = true): string => {
     if (!detailed) {
       return `${minutes.toLocaleString()} minutes`;
