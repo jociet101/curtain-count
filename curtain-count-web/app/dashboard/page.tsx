@@ -514,9 +514,17 @@ export default function Dashboard() {
     // };
     // fetchAvgPrice();
 
-  const handleBackToUpload = () => {
-    // Clear the upload_id from sessionStorage
-    sessionStorage.removeItem('upload_id');
+  const handleBackToUpload = async () => {
+    try {
+      // Clear server uploads and sessionStorage
+      await fetch(`${API_URL}/clear_uploads`, {
+        method: 'POST',
+      });
+      sessionStorage.removeItem('upload_id');
+    } catch (err) {
+      console.error('Error clearing data:', err);
+      // Continue navigation even if clearing fails
+    }
     router.push('/');
   };
 

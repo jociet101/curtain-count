@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function Home() {
@@ -12,6 +12,28 @@ export default function Home() {
 
   // Default to localhost:8000 if env var is not set
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+  // Clear everything when entering the upload page
+  // This handles: initial load, hard refresh, and back button navigation
+  useEffect(() => {
+    const clearEverything = async () => {
+      try {
+        // Clear sessionStorage
+        sessionStorage.removeItem('upload_id');
+        
+        // Clear uploads folder on server
+        await fetch(`${API_URL}/clear_uploads`, {
+          method: 'POST',
+        });
+      } catch (err) {
+        console.error('Error clearing data:', err);
+        // Continue even if clearing fails
+      }
+    };
+    
+    // Clear on mount (handles initial load, hard refresh, and back button navigation)
+    clearEverything();
+  }, [API_URL]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
