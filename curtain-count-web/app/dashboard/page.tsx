@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const dashboardRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
 
   // // ALL THE STATS
   // const [totalShows, setTotalShows] = useState<number | null>(null);
@@ -228,8 +229,9 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    // Get upload_id from sessionStorage
+    // Get upload_id and user name from sessionStorage
     const storedUploadId = sessionStorage.getItem('upload_id');
+    const storedUserName = sessionStorage.getItem('user_name');
     
     if (!storedUploadId) {
       setError('No upload ID found. Please upload a file first.');
@@ -238,6 +240,7 @@ export default function Dashboard() {
     }
 
     setUploadId(storedUploadId);
+    setUserName(storedUserName);
   }, []);
 
   // Fetch revival stats when filter changes
@@ -648,12 +651,12 @@ export default function Dashboard() {
       const brandingY = img.height + padding + 40;
       
       // Draw separator line
-      ctx.strokeStyle = lineColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(padding, brandingY - 20);
-      ctx.lineTo(canvas.width - padding, brandingY - 20);
-      ctx.stroke();
+      // ctx.strokeStyle = lineColor;
+      // ctx.lineWidth = 2;
+      // ctx.beginPath();
+      // ctx.moveTo(padding, brandingY - 20);
+      // ctx.lineTo(canvas.width - padding, brandingY - 20);
+      // ctx.stroke();
       
       // Draw theatrestats text
       ctx.fillStyle = textColor;
@@ -689,64 +692,15 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
       <div className="container mx-auto px-4 py-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800" ref={dashboardRef}>
-        <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
-          <div>
+        <div className="mb-8">
+          <div className="w-full text-center">
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-              theatrestats
+              {userName ? `${userName}'s theatrestats` : 'theatrestats'}
             </h1>
             <p className="text-gray-600 dark:text-gray-400">
               your show going numbers crunched
             </p>
           </div>
-          <button
-            onClick={handleDownloadSnapshot}
-            disabled={isDownloading || loading}
-            data-download-btn
-            className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600"
-          >
-            {isDownloading ? (
-              <>
-                <svg
-                  className="animate-spin -ml-1 mr-2 h-5 w-5 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                Creating...
-              </>
-            ) : (
-              <>
-                <svg
-                  className="w-5 h-5 mr-2"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                Download Snapshot
-              </>
-            )}
-          </button>
         </div>
 
         {loading && (
@@ -1696,7 +1650,8 @@ export default function Dashboard() {
         )}
  */}
 
-        <div className="mt-8">
+        {/* Bottom buttons */}
+        <div className="mt-12 flex flex-col sm:flex-row sm:relative items-center justify-between gap-4 px-4">
           <button
             onClick={handleBackToUpload}
             className="inline-flex items-center text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition-colors"
@@ -1716,6 +1671,54 @@ export default function Dashboard() {
             </svg>
             Upload another file
           </button>
+
+          <button
+            onClick={handleDownloadSnapshot}
+            disabled={isDownloading || loading}
+            data-download-btn
+            title={isDownloading ? "Creating snapshot..." : "Download snapshot"}
+            className="inline-flex items-center justify-center w-12 h-12 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 shadow-lg sm:absolute sm:left-1/2 sm:transform sm:-translate-x-1/2"
+          >
+            {isDownloading ? (
+              <svg
+                className="animate-spin h-6 w-6 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+            ) : (
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+            )}
+          </button>
+
+          {/* Invisible spacer to balance the layout on larger screens */}
+          <div className="hidden sm:block w-40"></div>
         </div>
       </div>
       <Footer />

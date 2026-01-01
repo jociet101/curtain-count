@@ -9,6 +9,7 @@ export default function Home() {
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Default to localhost:8000 if env var is not set
@@ -85,8 +86,13 @@ export default function Home() {
       
       // Navigate to dashboard if upload_id is present
       if (data.upload_id) {
-        // Store upload_id in sessionStorage
+        // Store upload_id and optional name in sessionStorage
         sessionStorage.setItem('upload_id', data.upload_id);
+        if (userName.trim()) {
+          sessionStorage.setItem('user_name', userName.trim());
+        } else {
+          sessionStorage.removeItem('user_name');
+        }
         router.push('/dashboard');
       } else {
         setMessage({
@@ -153,6 +159,21 @@ export default function Home() {
 
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700">
           <form onSubmit={handleUpload} className="space-y-6">
+            {/* Optional Name Input */}
+            <div>
+              <label htmlFor="userName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Your Name <span className="text-gray-500 font-normal">(optional - for personalizing your stats)</span>
+              </label>
+              <input
+                id="userName"
+                type="text"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                placeholder="Enter your name"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+              />
+            </div>
+
             <div>
               {/* <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Select CSV File
