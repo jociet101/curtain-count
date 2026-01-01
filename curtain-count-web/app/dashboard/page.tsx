@@ -1266,9 +1266,9 @@ export default function Dashboard() {
                                       return (
                                         <>
                                           <rect
-                                            x={point.x - 35}
+                                            x={point.x - 20}
                                             y={tooltipY - 14}
-                                            width="70"
+                                            width="40"
                                             height="28"
                                             rx="6"
                                             fill="#1f2937"
@@ -1282,7 +1282,7 @@ export default function Dashboard() {
                                             textAnchor="middle"
                                             className="text-xs fill-white font-semibold"
                                           >
-                                            {point.count} {point.count === 1 ? 'show' : 'shows'}
+                                            {point.count}
                                           </text>
                                           {/* Tooltip arrow */}
                                           <polygon
