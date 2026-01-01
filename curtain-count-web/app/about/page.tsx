@@ -35,7 +35,7 @@ export default function About() {
 
             <div className="prose dark:prose-invert max-w-none">
               <p className="text-gray-600 dark:text-gray-300 mb-4">
-                theatrestats is a tool designed for theatre enthusiasts to track and analyze their show-going habits. 
+                theatrestats is a tool designed for theatre enthusiasts by a theatre enthusiast to track and analyze show-going habits. 
                 Whether you're a casual theatregoer or a Broadway devotee, theatrestats helps you understand your 
                 viewing patterns, spending, and preferences.
               </p>
