@@ -540,12 +540,11 @@ export default function Dashboard() {
     setIsDownloading(true);
     
     try {
-      // Detect if dark mode is active
-      const isDarkMode = document.documentElement.classList.contains('dark');
-      const bgColor = isDarkMode ? '#111827' : '#f9fafb';
-      const textColor = isDarkMode ? '#f9fafb' : '#111827';
-      const subtextColor = isDarkMode ? '#9ca3af' : '#6b7280';
-      const lineColor = isDarkMode ? '#374151' : '#e5e7eb';
+      // Always use light mode colors for download
+      const bgColor = '#f9fafb';
+      const textColor = '#111827';
+      const subtextColor = '#6b7280';
+      const lineColor = '#e5e7eb';
       
       // Wait a bit for any pending renders
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -596,7 +595,7 @@ export default function Dashboard() {
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Could not get canvas context');
       
-      // Fill background with appropriate color
+      // Fill background with light mode color
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
