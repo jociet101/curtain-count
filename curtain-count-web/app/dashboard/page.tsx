@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Footer from '../components/Footer';
+import { toPng } from 'html-to-image';
+import { saveAs } from 'file-saver';
 
 interface Stats {
   total_shows: number;
@@ -21,6 +23,8 @@ export default function Dashboard() {
   const router = useRouter();
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const dashboardRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // // ALL THE STATS
   // const [totalShows, setTotalShows] = useState<number | null>(null);
@@ -530,16 +534,156 @@ export default function Dashboard() {
     router.push('/');
   };
 
+  const handleDownloadSnapshot = async () => {
+    if (!dashboardRef.current || isDownloading) return;
+    
+    setIsDownloading(true);
+    
+    try {
+      // Wait a bit for any pending renders
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // First, capture just the dashboard content
+      const dataUrl = await toPng(dashboardRef.current, {
+        quality: 1.0,
+        pixelRatio: 2,
+        backgroundColor: '#f9fafb',
+        cacheBust: true,
+        style: {
+          margin: '0',
+          padding: '0'
+        }
+      });
+      
+      // Create a new canvas to add branding
+      const img = new Image();
+      img.src = dataUrl;
+      
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+      
+      // Create canvas with extra space for branding
+      const canvas = document.createElement('canvas');
+      const padding = 80;
+      const brandingHeight = 100;
+      canvas.width = img.width + (padding * 2);
+      canvas.height = img.height + (padding * 2) + brandingHeight;
+      
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Could not get canvas context');
+      
+      // Fill background
+      ctx.fillStyle = '#f9fafb';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw the captured dashboard
+      ctx.drawImage(img, padding, padding);
+      
+      // Add branding
+      const brandingY = img.height + padding + 40;
+      
+      // Draw separator line
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padding, brandingY - 20);
+      ctx.lineTo(canvas.width - padding, brandingY - 20);
+      ctx.stroke();
+      
+      // Draw theatrestats text
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 48px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('theatrestats', canvas.width / 2, brandingY + 10);
+      
+      // Draw copyright text
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        `© ${new Date().getFullYear()} theatrestats. Created with theatrestats.com`,
+        canvas.width / 2,
+        brandingY + 45
+      );
+      
+      // Convert to blob and download
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const timestamp = new Date().toISOString().split('T')[0];
+          saveAs(blob, `theatrestats-${timestamp}.png`);
+        }
+        setIsDownloading(false);
+      }, 'image/png');
+      
+    } catch (err) {
+      console.error('Error creating snapshot:', err);
+      alert('There was an error creating the snapshot. Please try again.');
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-            theatrestats
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            your show going numbers crunched
-          </p>
+      <div className="container mx-auto px-4 py-8" ref={dashboardRef}>
+        <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
+              theatrestats
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              your show going numbers crunched
+            </p>
+          </div>
+          <button
+            onClick={handleDownloadSnapshot}
+            disabled={isDownloading || loading}
+            data-download-btn
+            className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600"
+          >
+            {isDownloading ? (
+              <>
+                <svg
+                  className="animate-spin -ml-1 mr-2 h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Creating...
+              </>
+            ) : (
+              <>
+                <svg
+                  className="w-5 h-5 mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
+                </svg>
+                Download Snapshot
+              </>
+            )}
+          </button>
         </div>
 
         {loading && (
