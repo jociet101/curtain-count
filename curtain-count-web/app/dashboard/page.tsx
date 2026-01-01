@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Footer from '../components/Footer';
 
 interface Stats {
   total_shows: number;
@@ -1510,6 +1511,7 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

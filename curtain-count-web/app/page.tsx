@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Footer from './components/Footer';
 
 export default function Home() {
   const router = useRouter();
@@ -114,8 +115,9 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 px-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 px-4">
+      <div className="flex-grow flex items-center justify-center">
+        <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-2">
             theatrestats
@@ -314,6 +316,8 @@ export default function Home() {
           </form>
         </div>
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }
