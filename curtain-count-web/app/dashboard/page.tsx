@@ -1334,49 +1334,48 @@ export default function Dashboard() {
         )}
 
         {/* Classification and Show Type Stats Section */}
-        {(classificationStats.length > 0 || showTypeStats.length > 0) && (
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Classification Stats */}
-            {classificationStats.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    basic or niche?
-                  </h2>
-                  <div className="flex items-center gap-3">
-                    <select
-                      value={classificationShowTypeFilter}
-                      onChange={(e) => setClassificationShowTypeFilter(e.target.value)}
-                      className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm px-3 py-1"
-                    >
-                      <option value="All">All</option>
-                      <option value="Play">Plays</option>
-                      <option value="Musical">Musicals</option>
-                    </select>
-                    <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                      Including Repeats
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setClassificationUniqueMode(!classificationUniqueMode)}
-                      className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                        classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  basic or niche?
+                </h2>
+                <div className="flex items-center gap-3">
+                  <select
+                    value={classificationShowTypeFilter}
+                    onChange={(e) => setClassificationShowTypeFilter(e.target.value)}
+                    className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm px-3 py-1"
+                  >
+                    <option value="All">All</option>
+                    <option value="Play">Plays</option>
+                    <option value="Musical">Musicals</option>
+                  </select>
+                  <span className={`text-sm font-medium ${!classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    Including Repeats
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setClassificationUniqueMode(!classificationUniqueMode)}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                      classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                    }`}
+                    role="switch"
+                    aria-checked={classificationUniqueMode}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        classificationUniqueMode ? 'translate-x-5' : 'translate-x-0'
                       }`}
-                      role="switch"
-                      aria-checked={classificationUniqueMode}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          classificationUniqueMode ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                    <span className={`text-sm font-medium ${classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                      Unique Shows
-                    </span>
-                  </div>
+                    />
+                  </button>
+                  <span className={`text-sm font-medium ${classificationUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    Unique Shows
+                  </span>
                 </div>
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              </div>
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                {classificationStats.length > 0 ? (
                   <div className="space-y-4">
                     {classificationStats.map((item, index) => (
                       <div
@@ -1404,54 +1403,58 @@ export default function Dashboard() {
                       </div>
                     ))}
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">No data found</p>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
 
             {/* Show Type Stats */}
-            {showTypeStats.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    pick your medium
-                  </h2>
-                  <div className="flex items-center gap-3">
-                    <span className={`text-sm font-medium ${!showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                      Including Repeats
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const newMode = !showTypeUniqueMode;
-                        setShowTypeUniqueMode(newMode);
-                        try {
-                          const response = await fetch(`${API_URL}/show_type_stats/${uploadId}?unique=${newMode}`);
-                          if (response.ok) {
-                            const data = await response.json();
-                            setShowTypeStats(data || []);
-                          }
-                        } catch (err) {
-                          console.error('Error fetching show type stats:', err);
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                  pick your medium
+                </h2>
+                <div className="flex items-center gap-3">
+                  <span className={`text-sm font-medium ${!showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    Including Repeats
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const newMode = !showTypeUniqueMode;
+                      setShowTypeUniqueMode(newMode);
+                      try {
+                        const response = await fetch(`${API_URL}/show_type_stats/${uploadId}?unique=${newMode}`);
+                        if (response.ok) {
+                          const data = await response.json();
+                          setShowTypeStats(data || []);
                         }
-                      }}
-                      className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                        showTypeUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                      } catch (err) {
+                        console.error('Error fetching show type stats:', err);
+                      }
+                    }}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                      showTypeUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
+                    }`}
+                    role="switch"
+                    aria-checked={showTypeUniqueMode}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        showTypeUniqueMode ? 'translate-x-5' : 'translate-x-0'
                       }`}
-                      role="switch"
-                      aria-checked={showTypeUniqueMode}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          showTypeUniqueMode ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                    <span className={`text-sm font-medium ${showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
-                      Unique Shows
-                    </span>
-                  </div>
+                    />
+                  </button>
+                  <span className={`text-sm font-medium ${showTypeUniqueMode ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}>
+                    Unique Shows
+                  </span>
                 </div>
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+              </div>
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                {showTypeStats.length > 0 ? (
                   <div className="space-y-4">
                     {showTypeStats.map((item, index) => (
                       <div
@@ -1479,16 +1482,18 @@ export default function Dashboard() {
                       </div>
                     ))}
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">No data found</p>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
-        )}
 
         {/* Pie Charts - All in One Row */}
-        {(seatSectionStats.length > 0 || revivalStats.length > 0 || cityStats.length > 0) && (
-          <div className="mt-12">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="mt-12">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Seat Section Stats - Pie Chart */}
               {seatSectionStats.length > 0 && (
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
@@ -1527,22 +1532,22 @@ export default function Dashboard() {
               )}
 
               {/* Revival Stats - Pie Chart */}
-              {revivalStats.length > 0 && (
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center justify-center mb-4">
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mr-3">
-                      is it a revival?
-                    </h3>
-                    <select
-                      value={revivalShowTypeFilter}
-                      onChange={(e) => setRevivalShowTypeFilter(e.target.value)}
-                      className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-xs px-2 py-1"
-                    >
-                      <option value="All">All</option>
-                      <option value="Play">Plays</option>
-                      <option value="Musical">Musicals</option>
-                    </select>
-                  </div>
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-center mb-4">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mr-3">
+                    is it a revival?
+                  </h3>
+                  <select
+                    value={revivalShowTypeFilter}
+                    onChange={(e) => setRevivalShowTypeFilter(e.target.value)}
+                    className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-xs px-2 py-1"
+                  >
+                    <option value="All">All</option>
+                    <option value="Play">Plays</option>
+                    <option value="Musical">Musicals</option>
+                  </select>
+                </div>
+                {revivalStats.length > 0 ? (
                   <div className="flex flex-col items-center justify-center gap-4">
                     <PieChart 
                       data={revivalStats.map(item => ({ label: item.revival, count: item.count }))}
@@ -1571,8 +1576,12 @@ export default function Dashboard() {
                       })}
                     </div>
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">No data found</p>
+                  </div>
+                )}
+              </div>
 
               {/* City Stats - Pie Chart */}
               {cityStats.length > 0 && (
@@ -1612,7 +1621,6 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-        )}
 
         {/* Ranked Ticket Pairs */}
 {/*         
