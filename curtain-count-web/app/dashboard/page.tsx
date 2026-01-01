@@ -84,12 +84,12 @@ export default function Dashboard() {
     // Color palette for word cloud
     const colors = [
       '#3B82F6', // blue
+      '#06B6D4', // cyan
+      '#8B5CF6', // purple
       '#10B981', // green
       '#F59E0B', // amber
       '#EF4444', // red
-      '#8B5CF6', // purple
       '#EC4899', // pink
-      '#06B6D4', // cyan
       '#84CC16', // lime
       '#F97316', // orange
       '#6366F1', // indigo
@@ -1193,8 +1193,8 @@ export default function Dashboard() {
                             />
                             <defs>
                               <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.3" />
-                                <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+                                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.3" />
+                                <stop offset="100%" stopColor="#4F46E5" stopOpacity="0" />
                               </linearGradient>
                             </defs>
 
@@ -1202,9 +1202,9 @@ export default function Dashboard() {
                             <path
                               d={pathData}
                               fill="none"
-                              stroke="#3B82F6"
+                              stroke="#4F46E5"
                               strokeWidth="3"
-                              className="dark:stroke-blue-400"
+                              className="dark:stroke-indigo-400"
                             />
 
                             {/* Data points and labels */}
@@ -1225,11 +1225,11 @@ export default function Dashboard() {
                                   <circle
                                     cx={point.x}
                                     cy={point.y}
-                                    r={isZero ? "5" : "4"}
-                                    fill={isZero ? "#9ca3af" : "#3B82F6"}
-                                    stroke={isZero ? "#6b7280" : "none"}
-                                    strokeWidth={isZero ? "1" : "0"}
-                                    className={isZero ? "dark:fill-gray-500 dark:stroke-gray-400" : "dark:fill-blue-400"}
+                                    r={(point.count/2) + 4}
+                                    fill={"#4F46E5"}
+                                    stroke={"none"}
+                                    strokeWidth={"0"}
+                                    className={"dark:fill-indigo-400"}
                                   />
                                   {/* Month label */}
                                   <text
@@ -1323,7 +1323,7 @@ export default function Dashboard() {
                         <div key={item.day} className="flex-1 flex flex-col items-center justify-end gap-2 h-full">
                           <div className="w-full flex flex-col items-end justify-end" style={{ height: '100%' }}>
                             <div 
-                              className="w-full bg-blue-600 dark:bg-blue-500 rounded-t transition-all duration-500"
+                              className="w-full bg-cyan-500 dark:bg-cyan-700 rounded-t transition-all duration-500"
                               style={{ 
                                 height: barHeight,
                                 minHeight: item.count > 0 ? '4px' : '0px'
