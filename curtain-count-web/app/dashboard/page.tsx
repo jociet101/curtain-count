@@ -841,9 +841,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setTimeDetailedMode(!timeDetailedMode)}
-                    className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 ${
-                      timeDetailedMode ? 'bg-pink-600' : 'bg-gray-200 dark:bg-gray-600'
-                    }`}
+                    className="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 bg-pink-600"
                     role="switch"
                     aria-checked={timeDetailedMode}
                   >
@@ -945,7 +943,30 @@ export default function Dashboard() {
 
         {/* Most Visited Theatres, Most Unique Shows Theatres, and Most Seen Shows */}
         {stats && (stats.most_visited_theatres.length > 0 || stats.most_unique_shows_theatres.length > 0 || stats.most_seen_shows.length > 0) && (
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">          
+            {/* Most Visited Theatres */}
+            {stats.most_visited_theatres.length > 0 && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  you visited {stats.most_visited_theatres.length > 1 ? 'each of these theatres' : 'this theatre'} the most ({stats.most_visited_theatres.length > 0 ? stats.most_visited_theatres[0].count : 0} {stats.most_visited_theatres.length > 0 && stats.most_visited_theatres[0].count === 1 ? 'visit' : 'visits'})
+                </h3>
+                <div className="space-y-4">
+                  {stats.most_visited_theatres.map((theatre, theatreIndex) => (
+                    <div key={theatre.name}>
+                      <p className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                        {theatre.name}
+                      </p>
+                      {theatre.shows && theatre.shows.length > 0 && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Shows: {theatre.shows.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Unique Theatres Visited - moved from above */}
             {stats && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
@@ -970,29 +991,6 @@ export default function Dashboard() {
                 <p className="text-3xl font-bold text-gray-900 dark:text-white">
                   {stats.unique_theatres?.toLocaleString() || 0}
                 </p>
-              </div>
-            )}
-            
-            {/* Most Visited Theatres */}
-            {stats.most_visited_theatres.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  you visited {stats.most_visited_theatres.length > 1 ? 'each of these theatres' : 'this theatre'} the most ({stats.most_visited_theatres.length > 0 ? stats.most_visited_theatres[0].count : 0} {stats.most_visited_theatres.length > 0 && stats.most_visited_theatres[0].count === 1 ? 'visit' : 'visits'})
-                </h3>
-                <div className="space-y-4">
-                  {stats.most_visited_theatres.map((theatre, theatreIndex) => (
-                    <div key={theatre.name}>
-                      <p className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                        {theatre.name}
-                      </p>
-                      {theatre.shows && theatre.shows.length > 0 && (
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Shows: {theatre.shows.join(', ')}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
 
@@ -1357,9 +1355,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setClassificationUniqueMode(!classificationUniqueMode)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                      classificationUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
-                    }`}
+                    className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 bg-purple-600"
                     role="switch"
                     aria-checked={classificationUniqueMode}
                   >
@@ -1436,9 +1432,7 @@ export default function Dashboard() {
                         console.error('Error fetching show type stats:', err);
                       }
                     }}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                      showTypeUniqueMode ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-600'
-                    }`}
+                    className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 bg-green-600"
                     role="switch"
                     aria-checked={showTypeUniqueMode}
                   >
