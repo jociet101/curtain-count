@@ -103,35 +103,77 @@ export default function Dashboard() {
     // Shuffle array for random color distribution
     const shuffledData = [...data].sort(() => Math.random() - 0.5);
 
+    // Balance items across rows by character length
+    const balanceRows = (items: typeof shuffledData) => {
+      if (items.length === 0) return [];
+      
+      // Calculate total character count
+      const totalChars = items.reduce((sum, item) => sum + item.name.length, 0);
+      const numRows = Math.ceil(Math.sqrt(items.length)); // Roughly square layout
+      const targetCharsPerRow = totalChars / numRows;
+      
+      const rows: typeof items[] = [];
+      let currentRow: typeof items = [];
+      let currentRowChars = 0;
+      
+      for (const item of items) {
+        const itemLength = item.name.length;
+        
+        // If adding this item would exceed target and we have items in current row, start new row
+        if (currentRowChars > 0 && currentRowChars + itemLength > targetCharsPerRow * 1.3) {
+          rows.push([...currentRow]);
+          currentRow = [item];
+          currentRowChars = itemLength;
+        } else {
+          currentRow.push(item);
+          currentRowChars += itemLength;
+        }
+      }
+      
+      // Add remaining items
+      if (currentRow.length > 0) {
+        rows.push(currentRow);
+      }
+      
+      return rows;
+    };
+
+    const rows = balanceRows(shuffledData);
+
     return (
-      <div className="flex flex-wrap items-center justify-center gap-3 p-4 min-h-[300px]">
-        {shuffledData.map((person, index) => {
-          const fontSize = getFontSize(person.count);
-          const color = colors[index % colors.length];
-          
-          return (
-            <span
-              key={person.name}
-              className="group relative inline-block font-semibold hover:scale-110 transition-transform cursor-default"
-              style={{
-                fontSize: `${fontSize}px`,
-                color: color,
-              }}
-            >
-              {person.name}
-              {/* Tooltip on hover */}
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap">
-                <div className="bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg">
-                  {person.count} {person.count === 1 ? 'show' : 'shows'}
-                  {/* Tooltip arrow */}
-                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-px">
-                    <div className="border-4 border-transparent border-t-gray-900 dark:border-t-gray-700"></div>
+      <div className="p-4 min-h-[300px]">
+        {rows.map((row, rowIndex) => (
+          <div key={rowIndex} className="flex flex-wrap items-center justify-center gap-3 mb-2">
+            {row.map((person, index) => {
+              const fontSize = getFontSize(person.count);
+              const globalIndex = rows.slice(0, rowIndex).reduce((sum, r) => sum + r.length, 0) + index;
+              const color = colors[globalIndex % colors.length];
+              
+              return (
+                <span
+                  key={person.name}
+                  className="group relative inline-block font-semibold hover:scale-110 transition-transform cursor-default"
+                  style={{
+                    fontSize: `${fontSize}px`,
+                    color: color,
+                  }}
+                >
+                  {person.name}
+                  {/* Tooltip on hover */}
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 whitespace-nowrap">
+                    <div className="bg-gray-900 dark:bg-gray-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-lg">
+                      {person.count} {person.count === 1 ? 'show' : 'shows'}
+                      {/* Tooltip arrow */}
+                      <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-px">
+                        <div className="border-4 border-transparent border-t-gray-900 dark:border-t-gray-700"></div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </span>
-          );
-        })}
+                </span>
+              );
+            })}
+          </div>
+        ))}
       </div>
     );
   };
