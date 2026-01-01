@@ -540,6 +540,13 @@ export default function Dashboard() {
     setIsDownloading(true);
     
     try {
+      // Detect if dark mode is active
+      const isDarkMode = document.documentElement.classList.contains('dark');
+      const bgColor = isDarkMode ? '#111827' : '#f9fafb';
+      const textColor = isDarkMode ? '#f9fafb' : '#111827';
+      const subtextColor = isDarkMode ? '#9ca3af' : '#6b7280';
+      const lineColor = isDarkMode ? '#374151' : '#e5e7eb';
+      
       // Wait a bit for any pending renders
       await new Promise(resolve => setTimeout(resolve, 100));
       
@@ -547,11 +554,26 @@ export default function Dashboard() {
       const dataUrl = await toPng(dashboardRef.current, {
         quality: 1.0,
         pixelRatio: 2,
-        backgroundColor: '#f9fafb',
+        backgroundColor: bgColor,
         cacheBust: true,
         style: {
           margin: '0',
-          padding: '0'
+          padding: '0',
+          backgroundColor: bgColor
+        },
+        filter: (node) => {
+          // Exclude buttons from the snapshot
+          if (node instanceof HTMLElement) {
+            // Exclude the download button
+            if (node.hasAttribute('data-download-btn')) {
+              return false;
+            }
+            // Exclude the "Upload another file" button
+            if (node.tagName === 'BUTTON' && node.textContent?.includes('Upload another file')) {
+              return false;
+            }
+          }
+          return true;
         }
       });
       
@@ -574,8 +596,8 @@ export default function Dashboard() {
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Could not get canvas context');
       
-      // Fill background
-      ctx.fillStyle = '#f9fafb';
+      // Fill background with appropriate color
+      ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
       // Draw the captured dashboard
@@ -585,7 +607,7 @@ export default function Dashboard() {
       const brandingY = img.height + padding + 40;
       
       // Draw separator line
-      ctx.strokeStyle = '#e5e7eb';
+      ctx.strokeStyle = lineColor;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(padding, brandingY - 20);
@@ -593,16 +615,16 @@ export default function Dashboard() {
       ctx.stroke();
       
       // Draw theatrestats text
-      ctx.fillStyle = '#111827';
+      ctx.fillStyle = textColor;
       ctx.font = 'bold 48px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('theatrestats', canvas.width / 2, brandingY + 10);
       
       // Draw copyright text
-      ctx.fillStyle = '#6b7280';
+      ctx.fillStyle = subtextColor;
       ctx.font = '24px system-ui, -apple-system, sans-serif';
       ctx.fillText(
-        `© ${new Date().getFullYear()} theatrestats. Created with theatrestats.com`,
+        `© ${new Date().getFullYear()} theatrestats. Created with theatrestats.vercel.app`,
         canvas.width / 2,
         brandingY + 45
       );
@@ -625,7 +647,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8" ref={dashboardRef}>
+      <div className="container mx-auto px-4 py-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800" ref={dashboardRef}>
         <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
