@@ -51,6 +51,7 @@ export default function Dashboard() {
   const [cityStats, setCityStats] = useState<Array<{city: string; count: number}>>([]);
   // const [rankedTicketPairs, setRankedTicketPairs] = useState<Array<{ticket_type: string; purchase_method: string; count: number}>>([]);
   const [monthlyStats, setMonthlyStats] = useState<Array<{year_month: string; year: number; month: number; count: number}>>([]);
+  const [monthlyYearFilter, setMonthlyYearFilter] = useState<string>('All');
   // const [availableYears, setAvailableYears] = useState<number[]>([]);
   // const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
@@ -1053,59 +1054,75 @@ export default function Dashboard() {
             {/* Monthly Distribution */}
             {monthlyStats.length > 0 && (
               <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                  your theatre going by month
-                </h2>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                    your theatre going by month
+                  </h2>
+                  <select
+                    value={monthlyYearFilter}
+                    onChange={(e) => setMonthlyYearFilter(e.target.value)}
+                    className="block rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-xs px-2 py-1"
+                  >
+                    <option value="All">All Years</option>
+                    {Array.from(new Set(monthlyStats.map(m => m.year)))
+                      .sort((a, b) => a - b)
+                      .map(year => (
+                        <option key={year} value={year.toString()}>{year}</option>
+                      ))}
+                  </select>
+                </div>
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
                   {/* <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
                     Number of shows seen each month
                   </p> */}
                   <div className="overflow-x-auto pb-4">
                     {(() => {
-                      // Fill in missing months with 0 counts
-                      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                      const dataMap = new Map<string, number>();
-                      monthlyStats.forEach(m => {
-                        dataMap.set(m.year_month, m.count);
-                      });
-
-                      // Find min and max dates
-                      const sortedStats = [...monthlyStats].sort((a, b) => {
-                        if (a.year !== b.year) return a.year - b.year;
-                        return a.month - b.month;
-                      });
-
-                      if (sortedStats.length === 0) return null;
-
-                      const firstMonth = sortedStats[0];
-                      const lastMonth = sortedStats[sortedStats.length - 1];
+                      // Filter data by selected year or aggregate all years
+                      let filteredStats = monthlyStats;
+                      let aggregatedData: Array<{year_month: string; year: number; month: number; count: number}>;
                       
-                      // Generate all months between first and last (inclusive)
-                      const completeData: Array<{year_month: string; year: number; month: number; count: number}> = [];
-                      let currentYear = firstMonth.year;
-                      let currentMonth = firstMonth.month;
-                      const endYear = lastMonth.year;
-                      const endMonth = lastMonth.month;
-
-                      while (currentYear < endYear || (currentYear === endYear && currentMonth <= endMonth)) {
-                        const yearMonth = `${currentYear}-${currentMonth}`;
-                        completeData.push({
-                          year_month: yearMonth,
-                          year: currentYear,
-                          month: currentMonth,
-                          count: dataMap.get(yearMonth) || 0
+                      if (monthlyYearFilter === 'All') {
+                        // Aggregate by month across all years
+                        const monthMap = new Map<number, number>();
+                        monthlyStats.forEach(m => {
+                          const currentCount = monthMap.get(m.month) || 0;
+                          monthMap.set(m.month, currentCount + m.count);
                         });
-
-                        currentMonth++;
-                        if (currentMonth > 12) {
-                          currentMonth = 1;
-                          currentYear++;
-                        }
+                        
+                        // Create aggregated data for all 12 months
+                        aggregatedData = Array.from({ length: 12 }, (_, i) => ({
+                          year_month: `all-${i + 1}`,
+                          year: 0, // Use 0 to indicate "all years"
+                          month: i + 1,
+                          count: monthMap.get(i + 1) || 0
+                        }));
+                      } else {
+                        // Filter by selected year
+                        const selectedYear = parseInt(monthlyYearFilter);
+                        filteredStats = monthlyStats.filter(m => m.year === selectedYear);
+                        
+                        // Fill in missing months for the selected year
+                        const monthMap = new Map<number, number>();
+                        filteredStats.forEach(m => {
+                          monthMap.set(m.month, m.count);
+                        });
+                        
+                        aggregatedData = Array.from({ length: 12 }, (_, i) => ({
+                          year_month: `${selectedYear}-${i + 1}`,
+                          year: selectedYear,
+                          month: i + 1,
+                          count: monthMap.get(i + 1) || 0
+                        }));
                       }
+
+                      const completeData = aggregatedData;
+
+                      // Month names for display
+                      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
                       const maxCount = Math.max(...completeData.map(m => m.count), 1);
                       const chartHeight = 280;
-                      const chartWidth = Math.max(completeData.length * 60, 600);
+                      const chartWidth = 600; // Fixed width since we always show 12 months
                       const padding = { top: 20, right: 20, bottom: 60, left: 40 };
                       const plotWidth = chartWidth - padding.left - padding.right;
                       const plotHeight = chartHeight - padding.top - padding.bottom;
@@ -1205,12 +1222,11 @@ export default function Dashboard() {
                                     y={chartHeight + 20}
                                     textAnchor="middle"
                                     className={`text-xs ${isZero ? 'fill-gray-500 dark:fill-gray-500' : 'fill-gray-600 dark:fill-gray-400'}`}
-                                    transform={completeData.length > 12 ? `rotate(-45 ${point.x} ${chartHeight + 20})` : ''}
                                   >
                                     {monthName}
                                   </text>
-                                  {/* Year label (only show for first month of each year) */}
-                                  {index === 0 || (index > 0 && completeData[index - 1].year !== point.year) ? (
+                                  {/* Year label (only show when filtering by specific year, and only for January) */}
+                                  {monthlyYearFilter !== 'All' && point.month === 1 && (
                                     <text
                                       x={point.x}
                                       y={chartHeight + 40}
@@ -1219,7 +1235,7 @@ export default function Dashboard() {
                                     >
                                       {point.year}
                                     </text>
-                                  ) : null}
+                                  )}
                                   {/* Tooltip on hover */}
                                   <g className="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                                     {(() => {
