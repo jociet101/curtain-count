@@ -2,10 +2,12 @@ from fastapi import FastAPI, UploadFile, File, Query
 from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
 from pathlib import Path
-from db import conn
+from db import get_db
 import csv
 import io
 from datetime import datetime
+
+conn = get_db()
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
