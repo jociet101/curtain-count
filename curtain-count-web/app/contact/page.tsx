@@ -130,7 +130,7 @@ export default function Contact() {
                   Response Time
                 </h3>
                 <p className="text-gray-600 dark:text-gray-300">
-                  We typically respond to inquiries within 24-48 hours during business days. Thank you for your patience!
+                  We typically respond to inquiries within 2-3 business days. Thank you for your patience!
                 </p>
               </div>
             </div>
