@@ -31,7 +31,7 @@ VALID_SEAT_SECTIONS = ['Box', 'Orchestra', 'Loge', 'Mezzanine', 'Balcony', 'Stan
 
 VALID_TICKET_TYPES = ['Regular', 'Discount', 'Lottery', 'Rush']
 
-VALID_PURCHASE_METHODS = ['Website', 'Theatr', 'Todaytix', 'Telecharge', 'Lucky Seat', 'Box Office']
+VALID_PURCHASE_METHODS = ['Website', 'Theatr', 'Todaytix', 'Telecharge', 'Lucky Seat', 'Broadway Direct', 'Box Office', 'TKTS']
 
 @app.get("/health")
 def health():
