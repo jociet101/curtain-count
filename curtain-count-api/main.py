@@ -334,6 +334,21 @@ async def upload_csv(file: UploadFile = File(...)):
     
     return result
 
+# Debug endpoint to get all data from a table
+@app.get("/everything/{upload_id}")
+def everything(upload_id: str):
+    try:
+        everything = conn.execute(f"""
+            SELECT
+                *
+            FROM {upload_id}
+        """).fetchall()
+
+        return everything
+    except Exception as e:
+        print(f"[EVERYTHING] Error: {e}")
+        return []
+
 @app.get("/stats/{upload_id}")
 def stats(upload_id: str):
     print(f"[STATS] Fetching stats for: {upload_id}")
@@ -435,7 +450,7 @@ def stats(upload_id: str):
             WHERE count = (SELECT max_count FROM max_count)
             ORDER BY show_name ASC
         """).fetchall()
-
+        
         most_seen_shows = [{"name": row[0], "count": row[1]} for row in show_counts] if show_counts else []
 
         # Get theatres with most unique shows (including ties)
