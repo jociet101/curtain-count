@@ -118,7 +118,23 @@ async def upload_csv(file: UploadFile = File(...)):
                     normalized_row[normalized_key] = value
                 row = normalized_row
 
-                # ENFORCE REQUIRED FIELDS: Show Type, Theatre, Price Paid
+                # ENFORCE REQUIRED FIELDS: Show, Date, Show Type, Theatre, Price Paid
+                show = row.get("Show", "").strip()
+                if not show:
+                    return {
+                        "error": True,
+                        "message": f"Row {row_num}: 'Show' is required but is missing or empty.",
+                        "upload_id": None
+                    }
+                
+                date = row.get("Date", "").strip()
+                if not date:
+                    return {
+                        "error": True,
+                        "message": f"Row {row_num}: 'Date' is required but is missing or empty.",
+                        "upload_id": None
+                    }
+                
                 show_type = row.get("Show Type", "").strip()
                 if not show_type:
                     return {
