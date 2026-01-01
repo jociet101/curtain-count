@@ -117,6 +117,31 @@ async def upload_csv(file: UploadFile = File(...)):
                     normalized_key = key.strip().lstrip('\ufeff') if key else key
                     normalized_row[normalized_key] = value
                 row = normalized_row
+
+                # ENFORCE REQUIRED FIELDS: Show Type, Theatre, Price Paid
+                show_type = row.get("Show Type", "").strip()
+                if not show_type:
+                    return {
+                        "error": True,
+                        "message": f"Row {row_num}: 'Show Type' is required but is missing or empty.",
+                        "upload_id": None
+                    }
+                
+                theatre = row.get("Theatre", "").strip()
+                if not theatre:
+                    return {
+                        "error": True,
+                        "message": f"Row {row_num}: 'Theatre' is required but is missing or empty.",
+                        "upload_id": None
+                    }
+                
+                price_paid_raw = row.get("Price Paid", "").strip()
+                if not price_paid_raw:
+                    return {
+                        "error": True,
+                        "message": f"Row {row_num}: 'Price Paid' is required but is missing or empty.",
+                        "upload_id": None
+                    }
                 
                 # Validate Classification
                 classification = row.get("Classification", "").strip()
