@@ -814,9 +814,26 @@ export default function Dashboard() {
             {/* Most Seen Shows - moved from below */}
             {stats && stats.most_seen_shows.length > 0 && (
               <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                  you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
-                </h3>
+                <div className="flex items-start justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    you saw {stats.most_seen_shows.length > 1 ? 'each of these shows' : 'this show'} {stats.most_seen_shows.length > 0 ? stats.most_seen_shows[0].count : 0} times
+                  </h3>
+                  <div className="flex-shrink-0 ml-4">
+                    <svg 
+                      className="w-8 h-8 text-yellow-500 dark:text-yellow-400" 
+                      fill="none" 
+                      stroke="currentColor" 
+                      viewBox="0 0 24 24"
+                    >
+                      <path 
+                        strokeLinecap="round" 
+                        strokeLinejoin="round" 
+                        strokeWidth={2} 
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" 
+                      />
+                    </svg>
+                  </div>
+                </div>
                 <p className="text-lg font-medium text-gray-700 dark:text-gray-300">
                   {stats.most_seen_shows.map((show, index) => (
                     <span key={show.name}>
